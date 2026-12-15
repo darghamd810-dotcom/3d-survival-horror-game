@@ -109,6 +109,27 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 document.addEventListener('mousemove',e=>{if(!locked||!player.active)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&player.active){flashlight.visible=!flashlight.visible;showHint(flashlight.visible?'المصباح يعمل':'أطفأت المصباح')}if(e.code==='KeyE'&&player.active)interact();if(e.code==='Escape'&&player.active)showHint('اضغط داخل اللعبة للعودة')});
 document.addEventListener('keyup',e=>keys[e.code]=false);
+
+const isTouchDevice=window.matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);
+const stickZone=document.getElementById('stickZone'),stickKnob=document.getElementById('stickKnob');
+let stickPointer=null;
+function clearStick(){['KeyW','KeyA','KeyS','KeyD'].forEach(k=>keys[k]=false);stickKnob.style.transform='translate(-50%,-50%)'}
+function moveStick(e){const r=stickZone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,radius=r.width*.34,dist=Math.hypot(dx,dy),scale=dist>radius?radius/dist:1,nx=dx*scale,ny=dy*scale;stickKnob.style.transform='translate(-50%,-50%) translate('+nx+'px,'+ny+'px)';const x=nx/radius,y=ny/radius;keys.KeyW=y<-.22;keys.KeyS=y>.22;keys.KeyA=x<-.22;keys.KeyD=x>.22}
+if(isTouchDevice){
+ stickZone.addEventListener('pointerdown',e=>{if(!player.active)return;stickPointer=e.pointerId;stickZone.setPointerCapture(e.pointerId);moveStick(e);e.preventDefault()});
+ stickZone.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+ const endStick=e=>{if(e.pointerId===stickPointer){stickPointer=null;clearStick()}};
+ stickZone.addEventListener('pointerup',endStick);stickZone.addEventListener('pointercancel',endStick);stickZone.addEventListener('lostpointercapture',clearStick);
+ const holdButton=(id,code)=>{const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{if(!player.active)return;b.classList.add('active');keys[code]=true;b.setPointerCapture(e.pointerId);e.preventDefault()});const release=()=>{keys[code]=false;b.classList.remove('active')};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release)};
+ holdButton('runBtn','ShiftLeft');holdButton('crouchBtn','ControlLeft');
+ document.getElementById('lightBtn').addEventListener('pointerdown',e=>{if(!player.active)return;flashlight.visible=!flashlight.visible;showHint(flashlight.visible?'المصباح يعمل':'أطفأت المصباح');e.currentTarget.classList.toggle('active',flashlight.visible);e.preventDefault()});
+ document.getElementById('interactBtn').addEventListener('pointerdown',e=>{if(player.active)interact();e.preventDefault()});
+ let lookId=null,lastX=0,lastY=0;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!player.active||e.pointerType!=='touch')return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.003,-1.35,1.35)});
+ const endLook=e=>{if(e.pointerId===lookId)lookId=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
+}
+
 function interact(){let best=-1,dist=2.5;pickups.forEach((p,i)=>{if(!p.visible)return;let d=p.position.distanceTo(player.pos);if(d<dist){dist=d;best=i}});if(best>=0){pickups[best].visible=false;player.items++;player.battery=Math.min(100,player.battery+28);document.getElementById('itemsN').textContent=player.items+' / 3';document.getElementById('objectiveText').textContent=player.items===3?'وصل إلى الكوخ وابحث عن المخرج.':'ابحث عن البطاريات المتبقية ('+(3-player.items)+').';showHint('حصلت على بطارية — تمت استعادة طاقة المصباح');if(player.items===3){monsterSpeed=1.65;showHint('سمعتَ صرخة بعيدة… شيء ما استيقظ!')}}else{let d=player.pos.distanceTo(cabin.position);if(d<5){showHint('الكوخ مهجور… الباب موصد. ابحث عن المخرج خلفه.')}else showHint('لا يوجد شيء قريب للتفاعل معه')}}
 function finish(title,txt){player.dead=true;player.active=false;document.exitPointerLock?.();document.getElementById('endTitle').textContent=title;document.getElementById('endText').textContent=txt;document.getElementById('end').style.display='flex'}
 function update(dt){if(!player.active||player.dead)return;elapsed+=dt;
