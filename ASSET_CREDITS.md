@@ -1,0 +1,18 @@
+# THE LAST LIGHT — Asset Credits
+
+All third-party assets added in this stage are CC0 1.0 (public domain). They may be used and modified without attribution; credit is recorded here voluntarily.
+
+## Poly Haven models
+
+- Rock 07 — artist: Jenelle van Heerden. Original asset page: https://polyhaven.com/a/rock_07. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-rock-07/
+- Tree Stump 02 — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/tree_stump_02. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-tree-stump-02/
+- Dead Tree Trunk — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/dead_tree_trunk. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-dead-tree-trunk/
+
+## Poly Haven PBR textures
+
+- Forest Ground 03 — artist: Rob Tuytel. https://polyhaven.com/a/forrest_ground_03
+- Pine Bark — artist: Dimitrios Savva. https://polyhaven.com/a/pine_bark
+
+## License
+
+Poly Haven states that its assets are released under CC0 1.0: https://polyhaven.com/license
