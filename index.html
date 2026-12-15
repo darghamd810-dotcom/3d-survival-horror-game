@@ -331,8 +331,7 @@ for(let i=0;i<grassCount;i++){
  grass.setColorAt(i,new THREE.Color(grassPalette[Math.floor(rand()*grassPalette.length)]));
 }
 grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;scene.add(grass);
-// Real ground-cover plants from Poly Haven — Fern 02 (CC0 / 1K glTF).
-// The old spherical shrub instances are intentionally removed.
+// Poly Haven Fern 02 (CC0): replaces only the spherical ground shrubs.
 function loadFernGroundcover(){
  const assetId='fern_02';
  const loader=makePolyHavenLoader(assetId);
@@ -342,45 +341,32 @@ function loadFernGroundcover(){
   source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source);
   const size=bounds.getSize(new THREE.Vector3());
-  if(!Number.isFinite(size.y)||size.y<.01){
-   console.warn('Poly Haven Fern 02 has invalid bounds; groundcover was skipped.');
-   return;
-  }
-  // Fern 02 is a scanned pack of four distinct fern clumps. Each placed pack
-  // therefore adds four natural, irregular plants instead of one green ball.
+  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Fern 02 has invalid bounds.');return}
   const plantPacks=assetLowPower?118:182;
   const placements=[];
   let attempts=0;
   while(placements.length<plantPacks&&attempts<plantPacks*36){
    attempts++;
-   const angle=rand()*Math.PI*2;
-   const radius=5+Math.pow(rand(),.78)*88;
+   const angle=rand()*Math.PI*2,radius=5+Math.pow(rand(),.78)*88;
    const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-   // Keep the spawn clearing, cabin entrance and the footpath readable.
    if(Math.hypot(x,z-5)<5.5||Math.hypot(x+18,z+35)<10.5)continue;
-   const trailAX=0,trailAZ=5,trailDX=-18,trailDZ=-40;
-   const t=THREE.MathUtils.clamp(((x-trailAX)*trailDX+(z-trailAZ)*trailDZ)/(trailDX*trailDX+trailDZ*trailDZ),0,1);
-   const trailX=trailAX+trailDX*t,trailZ=trailAZ+trailDZ*t;
+   const dx=-18,dz=-40,t=THREE.MathUtils.clamp((x*dx+(z-5)*dz)/(dx*dx+dz*dz),0,1);
+   const trailX=dx*t,trailZ=5+dz*t;
    if(Math.hypot(x-trailX,z-trailZ)<3.6)continue;
-   const scale=(assetLowPower?1.18:1.20)+rand()*(assetLowPower?.48:.66);
-   placements.push({x,z,scale,rotation:rand()*Math.PI*2});
+   placements.push({x,z,scale:1.18+rand()*(assetLowPower?.48:.66),rotation:rand()*Math.PI*2});
   }
-  const centerX=(bounds.min.x+bounds.max.x)*.5;
-  const centerZ=(bounds.min.z+bounds.max.z)*.5;
+  const centerX=(bounds.min.x+bounds.max.x)*.5,centerZ=(bounds.min.z+bounds.max.z)*.5;
   const originOffset=new THREE.Matrix4().makeTranslation(-centerX,-bounds.min.y,-centerZ);
   const position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scaleVec=new THREE.Vector3();
   const placementMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
-  const fernMeshes=[];
+  let meshCount=0;
   source.traverse(node=>{
    if(!node.isMesh||!node.geometry)return;
    const mats=Array.isArray(node.material)?node.material.map(m=>m.clone()):node.material.clone();
-   const materialList=Array.isArray(mats)?mats:[mats];
-   for(const mat of materialList){mat.side=THREE.DoubleSide;mat.needsUpdate=true}
+   for(const mat of (Array.isArray(mats)?mats:[mats])){mat.side=THREE.DoubleSide;mat.needsUpdate=true}
    const instanced=new THREE.InstancedMesh(node.geometry,mats,placements.length);
-   instanced.name='PolyHaven_Fern02_'+(node.name||'Foliage');
-   instanced.castShadow=!assetLowPower;
-   instanced.receiveShadow=false;
-   instanced.frustumCulled=true;
+   instanced.name='PolyHaven_Fern02_'+(node.name||'Plant');
+   instanced.castShadow=!assetLowPower;instanced.receiveShadow=false;
    for(let i=0;i<placements.length;i++){
     const p=placements[i];
     position.set(p.x,groundHeight(p.x,p.z),p.z);
@@ -391,19 +377,11 @@ function loadFernGroundcover(){
     instanced.setMatrixAt(i,instanceMatrix);
    }
    instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-   instanced.instanceMatrix.needsUpdate=true;
-   instanced.computeBoundingSphere();
-   scene.add(instanced);
-   fernMeshes.push(instanced);
+   instanced.instanceMatrix.needsUpdate=true;instanced.computeBoundingSphere();
+   scene.add(instanced);meshCount++;
   });
-  if(!fernMeshes.length){
-   console.warn('Poly Haven Fern 02 contained no renderable meshes.');
-   return;
-  }
-  console.info('Loaded Poly Haven Fern 02 groundcover:',placements.length,'four-fern packs; meshes:',fernMeshes.length);
- },undefined,error=>{
-  console.warn('Poly Haven Fern 02 could not be loaded:',error);
- });
+  console.info('Loaded Poly Haven Fern 02:',placements.length,'packs; mesh parts:',meshCount);
+ },undefined,error=>console.warn('Fern 02 failed to load:',error));
 }
 
 // Broken stones and fallen logs break up the forest floor.
@@ -505,8 +483,7 @@ loadForestAsset('dead_tree_trunk','log',assetLowPower?2:4);
 // It contains several natural sapling silhouettes with twig cards and layered needles.
 // Hide the old procedural pole-and-clump trees only after the scanned asset has loaded.
 function loadMainPines(){
- // Medium fir has a fuller, wider branch silhouette than the small sapling used before.
- const assetId='fir_sapling_medium';
+ const assetId='pine_sapling_small';
  const loader=makePolyHavenLoader(assetId);
  const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+assetId+'/'+assetId+'_1k.gltf';
  loader.load(url,gltf=>{
@@ -514,14 +491,15 @@ function loadMainPines(){
   source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source);
   const size=bounds.getSize(new THREE.Vector3());
-  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Fir model has invalid bounds; keeping procedural fallback.');return}
-  const targetHeight=assetLowPower?10.2:12.4;
+  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Pine model has invalid bounds; keeping procedural fallback.');return}
+  const targetHeight=assetLowPower?7.2:8.2;
   const scale=targetHeight/size.y;
   const centerX=(bounds.min.x+bounds.max.x)*.5,centerZ=(bounds.min.z+bounds.max.z)*.5;
-  // A fuller central stand, with staggered depth and varied spacing to avoid a planted-row look.
   const placements=assetLowPower
-   ? [[-5,-9],[6,-15],[-13,-22],[13,-27],[-2,-34],[22,-40],[-23,-43],[7,-51]]
-   : [[-5,-9],[6,-15],[-13,-22],[13,-27],[-2,-34],[22,-40],[-23,-43],[7,-51],[-34,-57],[31,-62],[-10,-69],[18,-76]];
+   ? [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48]]
+   : [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48],[28,-27],[-31,-43],[23,-58]];
+  // The first TREE_COUNT collision entries belong to the old procedural pines.
+  // Replace those invisible collision blockers with the true model footprints.
   trunks.visible=false;boughs.visible=false;foliage.visible=false;
   trees.splice(0,TREE_COUNT);
   placements.forEach((point,index)=>{
@@ -535,18 +513,17 @@ function loadMainPines(){
       const mats=Array.isArray(node.material)?node.material:[node.material];
       for(const mat of mats){mat.side=THREE.DoubleSide;mat.needsUpdate=true}
      }
-    }
+   }
    });
    group.add(model);
-   const variation=[.92,1.04,1.12,.98,1.08, .95][index%6];
-   group.scale.setScalar(scale*variation);
+   group.scale.setScalar(scale*(.94+(index%3)*.06));
    group.rotation.y=rand()*Math.PI*2;
    group.position.set(point[0],groundHeight(point[0],point[1]),point[1]);
    scene.add(group);
    trees.push({x:point[0],z:point[1],r:Math.max(size.x,size.z)*scale*.30});
   });
-  console.info('Loaded fuller Poly Haven fir stand:',placements.length,'asset:',assetId);
- },undefined,error=>console.warn('CC0 medium fir failed to load; procedural fallback remains visible:',error));
+  console.info('Loaded realistic Poly Haven pine groups:',placements.length,'asset:',assetId);
+ },undefined,error=>console.warn('CC0 pine model failed to load; procedural fallback remains visible:',error));
 }
 loadMainPines();
 loadFernGroundcover();
