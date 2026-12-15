@@ -438,12 +438,14 @@ let sprint=keys.ShiftLeft&&player.stamina>1&&!keys.ControlLeft;let speed=sprint?
 let next=player.pos.clone().addScaledVector(move,speed*dt);
  let blocked=trees.some(t=>Math.hypot(next.x-t.x,next.z-t.z)<t.r+.45);
  const cabinL=-22,cabinR=-14,cabinF=-31.35,cabinB=-38.65;
- const crossingFront=player.pos.z>cabinF&&next.z<=cabinF&&next.x>cabinL&&next.x<cabinR;
- const crossingBack=player.pos.z<cabinB&&next.z>=cabinB&&next.x>cabinL&&next.x<cabinR;
- const crossingLeft=player.pos.x>cabinL&&next.x<=cabinL&&next.z<cabinB&&next.z>cabinF;
- const crossingRight=player.pos.x<cabinR&&next.x>=cabinR&&next.z<cabinB&&next.z>cabinF;
- if(crossingFront&&(!cabinDoorOpen||Math.abs(next.x+18)>.82))blocked=true;
- if(crossingBack||crossingLeft||crossingRight)blocked=true;
+ const inCabinZ=next.z<cabinF&&next.z>cabinB;
+ const inCabinX=next.x>cabinL&&next.x<cabinR;
+ const crossesFront=((player.pos.z>cabinF&&next.z<=cabinF)||(player.pos.z<=cabinF&&next.z>cabinF))&&inCabinX;
+ const crossesBack=((player.pos.z<cabinB&&next.z>=cabinB)||(player.pos.z>=cabinB&&next.z<cabinB))&&inCabinX;
+ const crossesLeft=((player.pos.x<cabinL&&next.x>=cabinL)||(player.pos.x>=cabinL&&next.x<cabinL))&&inCabinZ;
+ const crossesRight=((player.pos.x>cabinR&&next.x<=cabinR)||(player.pos.x<=cabinR&&next.x>cabinR))&&inCabinZ;
+ if(crossesFront&&(!cabinDoorOpen||Math.abs(next.x+18)>.82))blocked=true;
+ if(crossesBack||crossesLeft||crossesRight)blocked=true;
  if(!blocked)player.pos.copy(next);
 if(move.lengthSq()>0){
   stepClock-=dt;
