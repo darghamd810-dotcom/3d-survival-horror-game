@@ -282,13 +282,14 @@ cabinInteriorFloor.position.set(-18,.38,-35);cabinInteriorFloor.receiveShadow=tr
 const tableGroup=new THREE.Group();tableGroup.position.set(-18,0,-36.35);scene.add(tableGroup);
 const tableTop=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,1.15),darkWood);tableTop.position.y=1.08;tableTop.castShadow=true;tableGroup.add(tableTop);
 for(const x of [-.94,.94])for(const z of [-.43,.43]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,1.05,.13),cabinWood);leg.position.set(x,.52,z);leg.castShadow=true;tableGroup.add(leg)}
+const radioMetalMat=new THREE.MeshStandardMaterial({color:0x343d3e,metalness:.72,roughness:.34});
 const radioGroup=new THREE.Group();radioGroup.position.set(-18,1.18,-36.35);scene.add(radioGroup);
 const radioCase=new THREE.Mesh(new THREE.BoxGeometry(1.05,.48,.62),new THREE.MeshStandardMaterial({color:0x252b27,metalness:.45,roughness:.55}));radioCase.castShadow=true;radioGroup.add(radioCase);
 const radioFace=new THREE.Mesh(new THREE.BoxGeometry(.82,.27,.035),new THREE.MeshStandardMaterial({color:0x111b19,metalness:.35,roughness:.35}));radioFace.position.set(0,.02,.33);radioGroup.add(radioFace);
 const radioScreenMat=new THREE.MeshStandardMaterial({color:0xb4d7a1,emissive:0x689b54,emissiveIntensity:1.4});
 const radioScreen=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.025),radioScreenMat);radioScreen.position.set(-.19,.035,.36);radioGroup.add(radioScreen);
-for(const x of [.22,.34]){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,12),metalMat);knob.rotation.x=Math.PI/2;knob.position.set(x,.02,.37);radioGroup.add(knob)}
-const radioAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.68,6),metalMat);radioAntenna.position.set(.37,.5,-.08);radioAntenna.rotation.z=-.22;radioGroup.add(radioAntenna);
+for(const x of [.22,.34]){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,12),radioMetalMat);knob.rotation.x=Math.PI/2;knob.position.set(x,.02,.37);radioGroup.add(knob)}
+const radioAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.68,6),radioMetalMat);radioAntenna.position.set(.37,.5,-.08);radioAntenna.rotation.z=-.22;radioGroup.add(radioAntenna);
 const radioLight=new THREE.PointLight(0x9fd78b,.75,4);radioLight.position.set(0,.24,.55);radioGroup.add(radioLight);
 const cabinLamp=new THREE.PointLight(0xffb86c,1.15,12);cabinLamp.position.set(-18,2.8,-35.1);scene.add(cabinLamp);
 
