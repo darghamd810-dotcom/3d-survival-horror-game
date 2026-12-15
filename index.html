@@ -140,7 +140,7 @@ const trees=[];
 let crownIndex=0,boughIndex=0;
 for(let i=0;i<TREE_COUNT;i++){
  const a=rand()*Math.PI*2,r=13+rand()*128,x=Math.cos(a)*r,z=Math.sin(a)*r;
- if(Math.abs(x)<7&&z<4&&z>-38){i--;continue}
+ if((Math.abs(x)<7&&z<4&&z>-38)||Math.hypot(x+18,z+35)<10){i--;continue}
  const h=8+rand()*9,scale=.78+rand()*.62,gy=groundHeight(x,z);
  dummy.position.set(x,gy+h*.49,z);dummy.scale.set(scale,h,scale);dummy.rotation.set(0,rand()*.18,0);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
  trees.push({x,z,r:1.12*scale});
@@ -159,6 +159,7 @@ for(let i=0;i<TREE_COUNT;i++){
  }
 }
 trunks.count=TREE_COUNT;crowns.count=crownIndex;boughs.count=boughIndex;
+trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;boughs.instanceMatrix.needsUpdate=true;
 trunks.castShadow=true;crowns.castShadow=true;boughs.castShadow=true;
 scene.add(trunks,crowns,boughs);
 
@@ -172,13 +173,13 @@ const shrubGeo=new THREE.IcosahedronGeometry(.55,1);
 const shrubMat=new THREE.MeshStandardMaterial({color:0x253b2a,roughness:1});
 const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,520);
 for(let i=0;i<520;i++){const a=rand()*6.28,r=5+rand()*110,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(x,groundHeight(x,z)+.28,z);dummy.rotation.set(rand(),rand()*6.28,rand());const sc=.4+rand()*1.1;dummy.scale.set(sc*.9,sc*.55,sc);dummy.updateMatrix();shrubs.setMatrixAt(i,dummy.matrix)}
-scene.add(shrubs);
+shrubs.instanceMatrix.needsUpdate=true;scene.add(shrubs);
 
 // Broken stones and fallen logs break up the forest floor.
 const rockGeo=new THREE.DodecahedronGeometry(1,1),rockMat=new THREE.MeshStandardMaterial({color:0x3b423c,roughness:.97});
 const rocks=new THREE.InstancedMesh(rockGeo,rockMat,280);
 for(let i=0;i<280;i++){const a=rand()*6.28,r=7+rand()*110,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(x,groundHeight(x,z)+.1,z);dummy.rotation.set(rand()*2,rand()*6.28,rand()*2);dummy.scale.set(.3+rand()*1.4,.18+rand()*.55,.4+rand()*1.2);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix)}
-scene.add(rocks);
+rocks.instanceMatrix.needsUpdate=true;scene.add(rocks);
 
 // Moon disc and a soft atmospheric halo.
 const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(4,24,16),new THREE.MeshBasicMaterial({color:0xd6e2dd}));
