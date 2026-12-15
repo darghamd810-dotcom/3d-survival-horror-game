@@ -447,39 +447,53 @@ loadForestAsset('rock_07','rock',assetLowPower?34:68,()=>{rocks.visible=false;pa
 loadForestAsset('tree_stump_02','stump',assetLowPower?4:9);
 loadForestAsset('dead_tree_trunk','log',assetLowPower?2:4);
 
-// Photogrammetry-based fir saplings (Poly Haven CC0, 1K).
-// The source contains three natural variations; clone the complete scene so all twigs and materials survive.
-function loadFirSaplings(){
- const loader=makePolyHavenLoader('fir_sapling');
- const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf';
+// Main conifers use a real, textured Poly Haven pine model (CC0, 1K).
+// It contains several natural sapling silhouettes with twig cards and layered needles.
+// Hide the old procedural pole-and-clump trees only after the scanned asset has loaded.
+function loadMainPines(){
+ const assetId='pine_sapling_small';
+ const loader=makePolyHavenLoader(assetId);
+ const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+assetId+'/'+assetId+'_1k.gltf';
  loader.load(url,gltf=>{
   const source=gltf.scene;
   source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source);
   const size=bounds.getSize(new THREE.Vector3());
-  const targetHeight=assetLowPower?5.6:6.4;
-  const scale=targetHeight/Math.max(.01,size.y);
+  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Pine model has invalid bounds; keeping procedural fallback.');return}
+  const targetHeight=assetLowPower?7.2:8.2;
+  const scale=targetHeight/size.y;
   const centerX=(bounds.min.x+bounds.max.x)*.5,centerZ=(bounds.min.z+bounds.max.z)*.5;
   const placements=assetLowPower
-   ? [[7,-8],[-8,-20],[20,-29]]
-   : [[7,-8],[-8,-20],[-29,-19],[3,-32],[22,-43],[-39,-49]];
+   ? [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48]]
+   : [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48],[28,-27],[-31,-43],[23,-58]];
+  // The first TREE_COUNT collision entries belong to the old procedural pines.
+  // Replace those invisible collision blockers with the true model footprints.
+  trunks.visible=false;boughs.visible=false;foliage.visible=false;
+  trees.splice(0,TREE_COUNT);
   placements.forEach((point,index)=>{
    const group=new THREE.Group();
    const model=source.clone(true);
    model.position.set(-centerX,-bounds.min.y,-centerZ);
    model.traverse(node=>{
-    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true}
+    if(node.isMesh){
+     node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
+     if(node.material){
+      const mats=Array.isArray(node.material)?node.material:[node.material];
+      for(const mat of mats){mat.side=THREE.DoubleSide;mat.needsUpdate=true}
+     }
+   }
    });
    group.add(model);
-   group.scale.setScalar(scale*(.88+(index%3)*.09));
+   group.scale.setScalar(scale*(.94+(index%3)*.06));
    group.rotation.y=rand()*Math.PI*2;
    group.position.set(point[0],groundHeight(point[0],point[1]),point[1]);
    scene.add(group);
-   trees.push({x:point[0],z:point[1],r:Math.max(size.x,size.z)*scale*.18});
+   trees.push({x:point[0],z:point[1],r:Math.max(size.x,size.z)*scale*.30});
   });
- },undefined,error=>console.warn('Optional CC0 fir saplings failed to load; detailed procedural pines remain:',error));
+  console.info('Loaded realistic Poly Haven pine groups:',placements.length,'asset:',assetId);
+ },undefined,error=>console.warn('CC0 pine model failed to load; procedural fallback remains visible:',error));
 }
-loadFirSaplings();
+loadMainPines();
 // Shallow glossy puddles catch the moonlight along the path.
 const puddleMat=new THREE.MeshPhysicalMaterial({color:0x182321,roughness:.16,metalness:.12,clearcoat:.95,clearcoatRoughness:.08,transparent:true,opacity:.82});
 for(let i=0;i<18;i++){const t=.08+rand()*.88,x=-18*t+(rand()-.5)*2.6,z=5-40*t+(rand()-.5)*2.8,p=new THREE.Mesh(new THREE.CircleGeometry(1,20),puddleMat);p.rotation.x=-Math.PI/2;p.rotation.z=rand()*Math.PI;p.position.set(x,groundHeight(x,z)+.015,z);p.scale.set(.4+rand()*.9,.3+rand()*.8,1);scene.add(p)}
