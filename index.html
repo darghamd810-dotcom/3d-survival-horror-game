@@ -23,6 +23,32 @@ h1 span{color:#a9bd9e}.sub{font-size:14px;color:#aab8af;line-height:2;margin:0 0
 button{font:700 14px Cairo;cursor:pointer;border:0;border-radius:8px;padding:13px 23px;background:#d6e0c9;color:#152019;transition:.2s}button:hover{background:#eef4e7;transform:translateY(-1px)}.secondary{background:transparent;color:#c2d0c3;border:1px solid #a9c0aa55;margin-right:8px}
 .controls{font-size:11px;color:#829389;margin-top:18px;line-height:2}
 #end{display:none;background:#030807df}#end .panel{text-align:center;max-width:480px}#end h2{font-size:36px;margin:0 0 10px}
+
+#mobileControls{display:none;position:absolute;inset:0;pointer-events:none;direction:ltr}
+#stickZone{position:absolute;left:20px;bottom:24px;width:142px;height:142px;border:2px solid #d5e1ce66;background:#07110e88;border-radius:50%;pointer-events:auto;touch-action:none;box-shadow:0 5px 28px #0008}
+#stickKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#dbe6d1dd,#839a83dd);border:2px solid #eff7e6aa;box-shadow:0 4px 15px #0009;pointer-events:none}
+#stickLabel{position:absolute;left:50%;bottom:-21px;transform:translateX(-50%);font:10px Cairo;color:#e2ebdd;text-shadow:0 2px 5px #000;white-space:nowrap}
+#mobileActions{position:absolute;right:17px;bottom:22px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}
+.mobileBtn{width:64px;height:58px;padding:4px;border-radius:15px;background:#07120fd9;border:1px solid #d8e6d266;color:#e8f0e4;font:700 11px Cairo;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;box-shadow:0 4px 18px #0008}
+.mobileBtn .symbol{font-size:19px;line-height:20px}.mobileBtn.active,.mobileBtn:active{background:#cbd9bf;color:#142019}
+#mobileHint{position:absolute;bottom:190px;left:50%;transform:translateX(-50%);font:10px Cairo;color:#e8efe5;background:#06110fbd;padding:5px 9px;border-radius:7px;white-space:nowrap}
+@media (pointer:coarse),(max-width:900px){
+ #mobileControls{display:block}
+ #hint{bottom:175px;left:50%;max-width:65vw;text-align:center;font-size:11px}
+ .objective{bottom:12px;right:50%;transform:translateX(50%);max-width:42vw}
+ .stats{left:9px;top:9px;width:140px;padding:7px 9px}
+ .top{right:9px;top:9px}
+ .tag{font-size:9px;padding:5px 7px}
+}
+@media(max-width:420px){
+ #stickZone{width:124px;height:124px;left:13px;bottom:18px}
+ #stickKnob{width:52px;height:52px}
+ #mobileActions{right:11px;bottom:18px;grid-template-columns:repeat(2,57px);gap:7px}
+ .mobileBtn{width:57px;height:54px;font-size:10px}
+ #mobileHint{bottom:157px}
+ .objective{font-size:9px;max-width:44vw;padding:8px}
+}
+
 @media(max-width:600px){.stats{left:10px;top:10px;width:150px;padding:8px}.top{right:10px;top:10px}.tag{font-size:10px;padding:6px 8px}.objective{right:10px;bottom:12px;max-width:210px;font-size:10px}.features{grid-template-columns:1fr}.panel{padding:24px}.controls{font-size:10px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -31,7 +57,20 @@ button{font:700 14px Cairo;cursor:pointer;border:0;border-radius:8px;padding:13p
 <div id="game"></div><div id="vignette"></div><div id="grain"></div>
 <div id="hud"><div class="top"><div class="tag"><span class="dot"></span>BLACKWOOD FOREST</div><div class="tag" id="clock">02:17 AM</div></div>
 <div class="stats"><div class="stat">طاقة المصباح <span id="batteryN" style="float:left">100%</span><div class="bar"><div class="fill" id="batteryBar"></div></div></div><div class="stat">القدرة على التحمل <span id="staminaN" style="float:left">100%</span><div class="bar"><div class="fill" id="staminaBar"></div></div></div><div class="stat">البطاريات <span id="itemsN" style="float:left">0 / 3</span></div></div>
-<div class="cross"></div><div class="objective"><b>المهمة — ابقَ على قيد الحياة</b><span id="objectiveText">اعثر على 3 بطاريات. الضوء هو الشيء الوحيد الذي يحميك.</span></div><div id="hint"></div></div>
+<div class="cross"></div>
+<div id="mobileControls">
+ <div id="stickZone" aria-label="عصا الحركة">
+  <div id="stickKnob"></div><div id="stickLabel">اسحب للتحرك</div>
+ </div>
+ <div id="mobileActions">
+  <button class="mobileBtn" id="runBtn"><span class="symbol">🏃</span>ركض</button>
+  <button class="mobileBtn" id="crouchBtn"><span class="symbol">▾</span>انحناء</button>
+  <button class="mobileBtn" id="lightBtn"><span class="symbol">🔦</span>المصباح</button>
+  <button class="mobileBtn" id="interactBtn"><span class="symbol">✋</span>تفاعل</button>
+ </div>
+ <div id="mobileHint">اسحب يمين الشاشة لتحريك النظر</div>
+</div>
+<div class="objective"><b>المهمة — ابقَ على قيد الحياة</b><span id="objectiveText">اعثر على 3 بطاريات. الضوء هو الشيء الوحيد الذي يحميك.</span></div><div id="hint"></div></div>
 <div id="menu"><div class="panel"><div class="eyebrow">A FIRST-PERSON SURVIVAL HORROR</div><h1>THE LAST <span>LIGHT</span></h1><p class="sub">استيقظتَ في قلب غابة بلا نهاية. لا توجد شبكة، ولا طريق واضح للخروج. مصباحك يضعف… وهناك شيء يتحرك بين الأشجار عندما لا تنظر إليه.</p><div class="features"><div class="feature"><strong>غابة حيّة</strong>ضباب، رياح، أشجار كثيفة وأصوات بعيدة</div><div class="feature"><strong>مصباح محدود</strong>راقب البطارية وابحث عن بدائل</div><div class="feature"><strong>شيء يطاردك</strong>لا تصدر ضجيجاً… ولا تثق بالظلام</div></div><button id="start">ابدأ الرحلة</button><button class="secondary" id="how">طريقة اللعب</button><div class="controls" id="controls">W A S D للحركة · SHIFT للركض · CTRL للانحناء · F للمصباح · E للتفاعل · ESC لإيقاف المؤشر</div></div></div>
 <div id="end"><div class="panel"><div class="eyebrow">SIGNAL LOST</div><h2 id="endTitle">لقد وجدك</h2><p class="sub" id="endText">الظلام ابتلع آخر ضوء.</p><button id="restart">حاول مرة أخرى</button></div></div>
 <script type="module">
@@ -64,7 +103,7 @@ const pickups=[];const batteryGeo=new THREE.BoxGeometry(.22,.42,.16),batteryMat=
 const monster=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x070b09,roughness:1});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,1.25,5,7),dark);body.position.y=1.4;monster.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),dark);head.position.y=2.35;monster.add(head);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xd3c88a}));eye.position.set(s*.14,2.38,-.31);monster.add(eye)}for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.07,1.1,6),dark);leg.position.set(s*.2,.45,0);monster.add(leg)}monster.position.set(20,0,-42);scene.add(monster);let monsterActive=false,monsterSpeed=1.15,scare=0;
 const keys={};let last=performance.now(),elapsed=0,walkBob=0,locked=false;
 function showHint(t){let h=document.getElementById('hint');h.textContent=t;h.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>h.style.opacity=0,2100)}
-function start(){document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';player.active=true;renderer.domElement.requestPointerLock?.()}
+function start(){document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';player.active=true;if(!isTouchDevice)renderer.domElement.requestPointerLock?.();else showHint('استخدم عصا الحركة واسحب يمين الشاشة للنظر')}
 document.getElementById('start').onclick=start;document.getElementById('how').onclick=()=>showHint('تحرك بهدوء، اقترب من البطاريات واضغط E. لا تدع المصباح ينطفئ.');document.getElementById('restart').onclick=()=>location.reload();
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
 document.addEventListener('mousemove',e=>{if(!locked||!player.active)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)});
