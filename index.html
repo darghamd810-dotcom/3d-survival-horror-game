@@ -231,13 +231,25 @@ pathStones.instanceMatrix.needsUpdate=true;scene.add(pathStones);
 
 // Real scanned forest props (CC0 / Poly Haven, 1K glTF).
 // Each asset includes its own binary mesh and PBR maps; procedural props remain as fallback.
-const forestAssetLoader=new GLTFLoader();
-forestAssetLoader.setCrossOrigin('anonymous');
 const assetLowPower=window.matchMedia('(pointer: coarse)').matches||innerWidth<=900;
 function pickSourceMesh(gltf){
  let found=null;
  gltf.scene.traverse(node=>{if(!found&&node.isMesh)found=node});
  return found;
+}
+// The official Poly Haven model endpoint and its mesh buffers share a CORS-enabled host.
+// GLTF texture URIs are remapped from their relative "textures/" folder to Poly Haven's 1K JPG directory.
+function makePolyHavenLoader(assetId){
+ const manager=new THREE.LoadingManager();
+ manager.setURLModifier(url=>{
+  const filename=url.split('/').pop();
+  if(filename.endsWith('.bin'))return 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/'+assetId+'/'+filename;
+  if(filename.endsWith('_1k.jpg'))return 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/'+assetId+'/'+filename;
+  return url;
+ });
+ const loader=new GLTFLoader(manager);
+ loader.setCrossOrigin('anonymous');
+ return loader;
 }
 function placeModelInstances(gltf,kind,count){
  const source=pickSourceMesh(gltf);
@@ -288,27 +300,19 @@ function placeModelInstances(gltf,kind,count){
  scene.add(instances);
  return instances;
 }
-function loadForestAsset(url,kind,count,onSuccess){
- forestAssetLoader.load(url,gltf=>{
+function loadForestAsset(assetId,kind,count,onSuccess){
+ const loader=makePolyHavenLoader(assetId);
+ const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+assetId+'/'+assetId+'_1k.gltf';
+ loader.load(url,gltf=>{
   const instances=placeModelInstances(gltf,kind,count);
   if(instances&&onSuccess)onSuccess();
  },undefined,error=>{
-  console.warn('CC0 forest model unavailable; procedural fallback retained:',kind,error);
+  console.warn('CC0 Poly Haven model unavailable; procedural fallback retained:',kind,error);
  });
 }
-loadForestAsset(
- 'https://cdn.codexve.cn/polyhaven-rock-07/model/rock_07_1k.gltf',
- 'rock',assetLowPower?34:68,
- ()=>{rocks.visible=false;pathStones.visible=false}
-);
-loadForestAsset(
- 'https://cdn.codexve.cn/polyhaven-tree-stump-02/model/tree_stump_02_1k.gltf',
- 'stump',assetLowPower?4:9
-);
-loadForestAsset(
- 'https://cdn.codexve.cn/polyhaven-dead-tree-trunk/model/dead_tree_trunk_1k.gltf',
- 'log',assetLowPower?2:4
-);
+loadForestAsset('rock_07','rock',assetLowPower?34:68,()=>{rocks.visible=false;pathStones.visible=false});
+loadForestAsset('tree_stump_02','stump',assetLowPower?4:9);
+loadForestAsset('dead_tree_trunk','log',assetLowPower?2:4);
 // Shallow glossy puddles catch the moonlight along the path.
 const puddleMat=new THREE.MeshPhysicalMaterial({color:0x182321,roughness:.16,metalness:.12,clearcoat:.95,clearcoatRoughness:.08,transparent:true,opacity:.82});
 for(let i=0;i<18;i++){const t=.08+rand()*.88,x=-18*t+(rand()-.5)*2.6,z=5-40*t+(rand()-.5)*2.8,p=new THREE.Mesh(new THREE.CircleGeometry(1,20),puddleMat);p.rotation.x=-Math.PI/2;p.rotation.z=rand()*Math.PI;p.position.set(x,groundHeight(x,z)+.015,z);p.scale.set(.4+rand()*.9,.3+rand()*.8,1);scene.add(p)}
