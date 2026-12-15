@@ -244,6 +244,56 @@ if(foliage.instanceColor)foliage.instanceColor.needsUpdate=true;
 trunks.castShadow=true;boughs.castShadow=true;foliage.castShadow=true;
 trunks.receiveShadow=true;boughs.receiveShadow=true;foliage.receiveShadow=true;
 scene.add(trunks,boughs,foliage);
+ 
+// Mixed woodland layer: broadleaf oak-like trees and pale-barked birches among the pines.
+const decidTrunkGeo=new THREE.CylinderGeometry(.12,.34,1,10,3);
+const decidBranchGeo=new THREE.CylinderGeometry(.025,.095,1,6,2);
+const crownGeo=new THREE.IcosahedronGeometry(.78,1);
+const crownMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
+const decidTrunks=new THREE.InstancedMesh(decidTrunkGeo,barkMat,54);
+const decidBranches=new THREE.InstancedMesh(decidBranchGeo,barkMat,54*4);
+const decidCrowns=new THREE.InstancedMesh(crownGeo,crownMat,54*11);
+const birchCanvas=document.createElement('canvas');birchCanvas.width=128;birchCanvas.height=512;
+const birchCtx=birchCanvas.getContext('2d');birchCtx.fillStyle='#d5d0b9';birchCtx.fillRect(0,0,128,512);
+for(let i=0;i<95;i++){const y=rand()*512;birchCtx.fillStyle=rand()>.45?'rgba(35,34,28,.8)':'rgba(80,75,62,.55)';birchCtx.fillRect(rand()*92,y,12+rand()*35,2+rand()*8)}
+for(let i=0;i<30;i++){birchCtx.strokeStyle='rgba(55,52,43,.5)';birchCtx.lineWidth=1+rand()*2;birchCtx.beginPath();birchCtx.moveTo(rand()*128,rand()*512);birchCtx.lineTo(rand()*128,rand()*512);birchCtx.stroke()}
+const birchTex=new THREE.CanvasTexture(birchCanvas);birchTex.wrapS=THREE.RepeatWrapping;birchTex.wrapT=THREE.RepeatWrapping;birchTex.repeat.set(1,2.6);
+const birchMat=new THREE.MeshStandardMaterial({map:birchTex,color:0xffffff,roughness:.94});
+const birchTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.10,.27,1,10,3),birchMat,34);
+const birchBranches=new THREE.InstancedMesh(decidBranchGeo,barkMat,34*4);
+const birchCrowns=new THREE.InstancedMesh(crownGeo,crownMat,34*9);
+const oakColors=[0x263c27,0x30482c,0x3b5030,0x465a34,0x26382a];
+const birchColors=[0x354a31,0x465c37,0x53653b,0x35452f];
+let dt=0,db=0,dc=0,bt=0,bb=0,bc=0;
+function placeBroadleaf(isBirch,index){
+ const angle=rand()*Math.PI*2,rad=18+rand()*112,x=Math.cos(angle)*rad,z=Math.sin(angle)*rad;
+ if((Math.abs(x)<8&&z<6&&z>-40)||Math.hypot(x+18,z+35)<12)return false;
+ const gy=groundHeight(x,z),h=(isBirch?10+rand()*5:9+rand()*6),scale=.78+rand()*.52;
+ const trunk=isBirch?birchTrunks:decidTrunks,branches=isBirch?birchBranches:decidBranches,crowns=isBirch?birchCrowns:decidCrowns;
+ const ti=isBirch?bt++:dt++;dummy.position.set(x,gy+h*.5,z);dummy.scale.set(scale,h,scale);dummy.rotation.set(0,rand()*.12,0);dummy.updateMatrix();trunk.setMatrixAt(ti,dummy.matrix);
+ trees.push({x,z,r:1.05*scale});
+ const branchCount=4;
+ for(let k=0;k<branchCount;k++){
+  const a=k/branchCount*Math.PI*2+rand()*.45,dir=new THREE.Vector3(Math.cos(a),.48+rand()*.35,Math.sin(a)).normalize(),len=h*(isBirch?.24:.29);
+  dummy.position.set(x+dir.x*len*.48,gy+h*(.57+rand()*.08)+dir.y*len*.48,z+dir.z*len*.48);dummy.quaternion.setFromUnitVectors(upVec,dir);dummy.scale.set(scale*.25,len,scale*.25);dummy.updateMatrix();branches.setMatrixAt(isBirch?bb++:db++,dummy.matrix);
+ }
+ const count=isBirch?9:11;
+ for(let k=0;k<count;k++){
+  const a=k*2.399+rand()*.35,ring=k===0?0:(.45+rand()*.55),y= k===0?.78:(.55+rand()*.42);
+  const spread=isBirch?.9:1.22;
+  dummy.position.set(x+Math.cos(a)*ring*spread*scale,gy+h*y,z+Math.sin(a)*ring*spread*scale);
+  const sz=(isBirch?.78:.92)*scale*(.78+rand()*.45);dummy.scale.set(sz*(.9+rand()*.25),sz*(.78+rand()*.3),sz);
+  dummy.rotation.set(rand()*.4,rand()*Math.PI*2,rand()*.4);dummy.updateMatrix();const ci=isBirch?bc++:dc++;crowns.setMatrixAt(ci,dummy.matrix);
+  const palette=isBirch?birchColors:oakColors;crownMat.color.setHex(0xffffff);crowns.setColorAt(ci,new THREE.Color(palette[Math.floor(rand()*palette.length)]).multiplyScalar(.82+rand()*.32));
+ }
+ return true;
+}
+for(let i=0;i<54;){if(placeBroadleaf(false,i))i++}
+for(let i=0;i<34;){if(placeBroadleaf(true,i))i++}
+for(const mesh of [decidTrunks,decidBranches,decidCrowns,birchTrunks,birchBranches,birchCrowns]){mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true}
+decidTrunks.count=dt;decidBranches.count=db;decidCrowns.count=dc;birchTrunks.count=bt;birchBranches.count=bb;birchCrowns.count=bc;
+scene.add(decidTrunks,decidBranches,decidCrowns,birchTrunks,birchBranches,birchCrowns);
+
 
 // Ferns, moss clumps and grass use instancing so the forest stays practical on phones.
 const grassGeo=new THREE.ConeGeometry(.065,.58,3);
