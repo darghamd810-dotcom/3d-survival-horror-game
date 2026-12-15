@@ -55,8 +55,8 @@ button{font:700 14px Cairo;cursor:pointer;border:0;border-radius:8px;padding:13p
 </head>
 <body>
 <div id="game"></div><div id="vignette"></div><div id="grain"></div>
-<div id="hud"><div class="top"><div class="tag"><span class="dot"></span>BLACKWOOD FOREST</div><div class="tag" id="clock">02:17 AM</div></div>
-<div class="stats"><div class="stat">طاقة المصباح <span id="batteryN" style="float:left">100%</span><div class="bar"><div class="fill" id="batteryBar"></div></div></div><div class="stat">القدرة على التحمل <span id="staminaN" style="float:left">100%</span><div class="bar"><div class="fill" id="staminaBar"></div></div></div><div class="stat">البطاريات <span id="itemsN" style="float:left">0 / 3</span></div></div>
+<div id="hud"><div class="top"><div class="tag"><span class="dot"></span>BLACKWOOD FOREST</div><div class="tag" id="clock">02:17 AM</div><button id="soundBtn" class="tag" style="pointer-events:auto;color:#e8eee9;background:#06110fdd;border:1px solid #a6b7a433;padding:6px 10px;font:600 10px Cairo">الصوت: يعمل</button></div>
+<div class="stats"><div class="stat">طاقة المصباح <span id="batteryN" style="float:left">100%</span><div class="bar"><div class="fill" id="batteryBar"></div></div></div><div class="stat">القدرة على التحمل <span id="staminaN" style="float:left">100%</span><div class="bar"><div class="fill" id="staminaBar"></div></div></div><div class="stat">البطاريات <span id="itemsN" style="float:left">0 / 3</span></div><div class="stat">الخطر <span id="threatN" style="float:left">هادئ</span><div class="bar"><div class="fill red" id="threatBar" style="width:0%"></div></div></div></div>
 <div class="cross"></div>
 <div id="mobileControls">
  <div id="stickZone" aria-label="عصا الحركة">
@@ -254,7 +254,23 @@ for(const x of [-3.1,3.1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(
 const porchBeam=new THREE.Mesh(new THREE.BoxGeometry(7.2,.2,.22),darkWood);porchBeam.position.set(0,3.0,4.15);cabin.add(porchBeam);
 for(let i=0;i<4;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(2.8,.2,.55),cabinWood);step.position.set(-.1,.25+i*.16,4.05+i*.48);step.rotation.x=-.035;step.castShadow=true;cabin.add(step)}
 cabin.position.set(-18,0,-35);scene.add(cabin);
-const cabinDoorWorld=new THREE.Vector3(-18,1.5,-31.55);
+const cabinDoorWorld=new THREE.Vector3(-18,1.5,-31.45);
+let cabinDoorOpen=false;
+const cabinInteriorFloor=new THREE.Mesh(new THREE.BoxGeometry(7.35,.16,6.35),cabinWood);
+cabinInteriorFloor.position.set(-18,.38,-35);cabinInteriorFloor.receiveShadow=true;scene.add(cabinInteriorFloor);
+const tableGroup=new THREE.Group();tableGroup.position.set(-18,0,-36.35);scene.add(tableGroup);
+const tableTop=new THREE.Mesh(new THREE.BoxGeometry(2.2,.16,1.15),darkWood);tableTop.position.y=1.08;tableTop.castShadow=true;tableGroup.add(tableTop);
+for(const x of [-.94,.94])for(const z of [-.43,.43]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.13,1.05,.13),cabinWood);leg.position.set(x,.52,z);leg.castShadow=true;tableGroup.add(leg)}
+const radioGroup=new THREE.Group();radioGroup.position.set(-18,1.18,-36.35);scene.add(radioGroup);
+const radioCase=new THREE.Mesh(new THREE.BoxGeometry(1.05,.48,.62),new THREE.MeshStandardMaterial({color:0x252b27,metalness:.45,roughness:.55}));radioCase.castShadow=true;radioGroup.add(radioCase);
+const radioFace=new THREE.Mesh(new THREE.BoxGeometry(.82,.27,.035),new THREE.MeshStandardMaterial({color:0x111b19,metalness:.35,roughness:.35}));radioFace.position.set(0,.02,.33);radioGroup.add(radioFace);
+const radioScreenMat=new THREE.MeshStandardMaterial({color:0xb4d7a1,emissive:0x689b54,emissiveIntensity:1.4});
+const radioScreen=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.025),radioScreenMat);radioScreen.position.set(-.19,.035,.36);radioGroup.add(radioScreen);
+for(const x of [.22,.34]){const knob=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,12),metalMat);knob.rotation.x=Math.PI/2;knob.position.set(x,.02,.37);radioGroup.add(knob)}
+const radioAntenna=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.68,6),metalMat);radioAntenna.position.set(.37,.5,-.08);radioAntenna.rotation.z=-.22;radioGroup.add(radioAntenna);
+const radioLight=new THREE.PointLight(0x9fd78b,.75,4);radioLight.position.set(0,.24,.55);radioGroup.add(radioLight);
+const cabinLamp=new THREE.PointLight(0xffb86c,1.15,12);cabinLamp.position.set(-18,2.8,-35.1);scene.add(cabinLamp);
+
 const player={pos:new THREE.Vector3(0,1.68,5),yaw:0,pitch:0,stamina:100,battery:100,items:0,health:100,crouch:false,active:false,dead:false};
 camera.position.copy(player.pos);
 const flashlight=new THREE.SpotLight(0xddeaff,100,36,Math.PI/7,.45,1.3);flashlight.castShadow=true;camera.add(flashlight);flashlight.position.set(.16,-.1,-.2);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
@@ -274,10 +290,60 @@ const fireflies=[];const flyGeo=new THREE.SphereGeometry(.035,6,6),flyMat=new TH
 // Collectible batteries and notes
 const pickups=[];const batteryGeo=new THREE.BoxGeometry(.22,.42,.16),batteryMat=new THREE.MeshStandardMaterial({color:0x9cbb79,emissive:0x405b2a,emissiveIntensity:1.8});for(let i=0;i<3;i++){let p=new THREE.Group();let b=new THREE.Mesh(batteryGeo,batteryMat);p.add(b);let light=new THREE.PointLight(0x9acb70,1.6,5);p.add(light);p.position.set([-12,17,30][i],.55,[-19,-54,-82][i]);scene.add(p);pickups.push(p)}
 // Stalking creature, mostly silhouette
-const monster=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x070b09,roughness:1});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,1.25,5,7),dark);body.position.y=1.4;monster.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),dark);head.position.y=2.35;monster.add(head);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xd3c88a}));eye.position.set(s*.14,2.38,-.31);monster.add(eye)}for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.07,1.1,6),dark);leg.position.set(s*.2,.45,0);monster.add(leg)}monster.position.set(20,0,-42);scene.add(monster);let monsterActive=false,monsterSpeed=1.15,scare=0;
+const monster=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x070b09,roughness:1});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,1.25,5,7),dark);body.position.y=1.4;monster.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),dark);head.position.y=2.35;monster.add(head);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xd3c88a}));eye.position.set(s*.14,2.38,-.31);monster.add(eye)}for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.07,1.1,6),dark);leg.position.set(s*.2,.45,0);monster.add(leg)}for(const side of [-1,1]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.88,4,6),dark);
+ arm.position.set(side*.52,1.42,-.02);arm.rotation.z=side*.24;monster.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,7,6),dark);
+ hand.position.set(side*.66,.88,-.06);monster.add(hand);
+}
+const eyeGlow=new THREE.PointLight(0xb7c68c,.45,4);eyeGlow.position.set(0,2.35,-.4);monster.add(eyeGlow);
+monster.position.set(22,0,-46);monster.visible=false;scene.add(monster);
+let monsterActive=false,monsterSpeed=1.15,monsterState='dormant',monsterAlert=0,searchTimer=0;
+let lastKnownPosition=new THREE.Vector3(0,0,0),patrolAngle=0;
 const keys={};let last=performance.now(),elapsed=0,walkBob=0,locked=false;
 function showHint(t){let h=document.getElementById('hint');h.textContent=t;h.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>h.style.opacity=0,2100)}
-function start(){document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';player.active=true;if(!isTouchDevice)renderer.domElement.requestPointerLock?.();else showHint('استخدم عصا الحركة واسحب يمين الشاشة للنظر')}
+
+let audioCtx=null,ambientGain=null,stepBuffer=null,audioEnabled=true,stepClock=0,heartbeatClock=0;
+function initAudio(){
+ if(audioCtx){audioCtx.resume?.();return}
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioCtx=new AC();const length=audioCtx.sampleRate*3,buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.35;
+  const wind=audioCtx.createBufferSource();wind.buffer=buffer;wind.loop=true;
+  const low=audioCtx.createBiquadFilter();low.type='lowpass';low.frequency.value=430;
+  ambientGain=audioCtx.createGain();ambientGain.gain.value=.075;
+  wind.connect(low).connect(ambientGain).connect(audioCtx.destination);wind.start();
+  const rain=audioCtx.createBufferSource();rain.buffer=buffer;rain.loop=true;
+  const high=audioCtx.createBiquadFilter();high.type='highpass';high.frequency.value=1350;
+  const rainGain=audioCtx.createGain();rainGain.gain.value=.018;
+  rain.connect(high).connect(rainGain).connect(audioCtx.destination);rain.start();
+  const stepLen=Math.floor(audioCtx.sampleRate*.16);stepBuffer=audioCtx.createBuffer(1,stepLen,audioCtx.sampleRate);
+  const sd=stepBuffer.getChannelData(0);for(let i=0;i<stepLen;i++)sd[i]=(Math.random()*2-1)*(1-i/stepLen);
+  audioCtx.resume?.();
+ }catch(err){audioCtx=null}
+}
+function playStep(power=1){
+ if(!audioCtx||!audioEnabled||!stepBuffer)return;
+ const src=audioCtx.createBufferSource();src.buffer=stepBuffer;
+ const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=power>1?230:145;
+ const gain=audioCtx.createGain();gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.085*power,audioCtx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.15);
+ src.connect(filter).connect(gain).connect(audioCtx.destination);src.start();src.stop(audioCtx.currentTime+.17);
+}
+function playSignal(freq=105,duration=.42,volume=.045){
+ if(!audioCtx||!audioEnabled)return;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(freq,audioCtx.currentTime);osc.frequency.exponentialRampToValueAtTime(Math.max(40,freq*.64),audioCtx.currentTime+duration);
+ gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.04);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);
+ osc.connect(gain).connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02);
+}
+document.getElementById('soundBtn').addEventListener('click',()=>{
+ audioEnabled=!audioEnabled;
+ if(ambientGain&&audioCtx)ambientGain.gain.setTargetAtTime(audioEnabled?.075:0,audioCtx.currentTime,.12);
+ document.getElementById('soundBtn').textContent='الصوت: '+(audioEnabled?'يعمل':'صامت');
+ if(audioEnabled)initAudio();
+});
+
+function start(){document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';player.active=true;initAudio();if(!isTouchDevice)renderer.domElement.requestPointerLock?.();else showHint('استخدم عصا الحركة واسحب يمين الشاشة للنظر')}
 document.getElementById('start').onclick=start;document.getElementById('how').onclick=()=>showHint('تحرك بهدوء، اقترب من البطاريات واضغط E. لا تدع المصباح ينطفئ.');document.getElementById('restart').onclick=()=>location.reload();
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
 document.addEventListener('mousemove',e=>{if(!locked||!player.active)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)});
@@ -304,22 +370,97 @@ if(isTouchDevice){
  const endLook=e=>{if(e.pointerId===lookId)lookId=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 }
 
-function interact(){let best=-1,dist=2.5;pickups.forEach((p,i)=>{if(!p.visible)return;let d=p.position.distanceTo(player.pos);if(d<dist){dist=d;best=i}});if(best>=0){pickups[best].visible=false;player.items++;player.battery=Math.min(100,player.battery+28);document.getElementById('itemsN').textContent=player.items+' / 3';document.getElementById('objectiveText').textContent=player.items===3?'وصل إلى الكوخ وابحث عن المخرج.':'ابحث عن البطاريات المتبقية ('+(3-player.items)+').';showHint('حصلت على بطارية — تمت استعادة طاقة المصباح');if(player.items===3){monsterSpeed=1.65;showHint('سمعتَ صرخة بعيدة… شيء ما استيقظ!')}}else{let d=player.pos.distanceTo(cabin.position);if(d<5){showHint('الكوخ مهجور… الباب موصد. ابحث عن المخرج خلفه.')}else showHint('لا يوجد شيء قريب للتفاعل معه')}}
+function interact(){
+ let best=-1,dist=2.6;
+ pickups.forEach((p,i)=>{if(!p.visible)return;const d=p.position.distanceTo(player.pos);if(d<dist){dist=d;best=i}});
+ if(best>=0){
+  pickups[best].visible=false;player.items++;player.battery=Math.min(100,player.battery+30);
+  document.getElementById('itemsN').textContent=player.items+' / 3';
+  document.getElementById('objectiveText').textContent=player.items===3?'البطاريات جاهزة. ارجع إلى الكوخ وافتح الباب.':'ابحث عن البطاريات المتبقية ('+(3-player.items)+').';
+  showHint('التقطت بطارية — استعد جزء من طاقة المصباح');playSignal(540,.16,.025);
+  if(player.items===3){monsterSpeed=2.05;showHint('ثلاث بطاريات! ارجع للكوخ… لقد سمعك شيء ما.');playSignal(72,.8,.065)}
+  return;
+ }
+ if(!cabinDoorOpen&&player.pos.distanceTo(cabinDoorWorld)<3.5){
+  if(player.items<3){showHint('الباب مقفل — تحتاج إلى جمع البطاريات الثلاث أولاً.');playSignal(85,.24,.025);return}
+  cabinDoorOpen=true;door.rotation.y=-Math.PI/2;
+  document.getElementById('objectiveText').textContent='ادخل الكوخ وشغّل جهاز اللاسلكي لطلب النجدة.';
+  showHint('انفتح باب الكوخ! ادخل وابحث عن جهاز اللاسلكي.');playSignal(175,.4,.04);return;
+ }
+ if(cabinDoorOpen&&player.pos.distanceTo(radioGroup.position)<2.7){
+  playSignal(680,.22,.045);
+  finish('وصلت إشارة النجدة','أرسل جهاز اللاسلكي نداءك عبر العاصفة. لكن في عمق الغابة… ما زال هناك شيء يراقب.');
+  return;
+ }
+ if(player.pos.distanceTo(cabinDoorWorld)<4.2&&player.items>=3){showHint('اقترب من الباب واضغط تفاعل لفتحه.');return}
+ if(player.pos.distanceTo(radioGroup.position)<4){showHint('جهاز اللاسلكي داخل الكوخ. افتح الباب أولاً.');return}
+ showHint('لا يوجد شيء قريب للتفاعل معه');
+}
 function finish(title,txt){player.dead=true;player.active=false;document.exitPointerLock?.();document.getElementById('endTitle').textContent=title;document.getElementById('endText').textContent=txt;document.getElementById('end').style.display='flex'}
+
+function updateMonster(dt,move,sprint){
+ if(elapsed>20&&!monsterActive){monsterActive=true;monster.visible=true;monsterState='patrol';showHint('سمعت حركة بين الأشجار… لا تضيء المكان بلا حاجة.')}
+ if(!monsterActive)return;
+ const toPlayer=new THREE.Vector3(player.pos.x-monster.position.x,0,player.pos.z-monster.position.z);
+ const distance=toPlayer.length();
+ const towardMonster=new THREE.Vector3(monster.position.x-player.pos.x,0,monster.position.z-player.pos.z).normalize();
+ const viewDir=new THREE.Vector3();camera.getWorldDirection(viewDir);viewDir.y=0;viewDir.normalize();
+ const flashlightSpots=flashlight.visible&&distance<29&&viewDir.dot(towardMonster)>.91;
+ const noiseRadius=move.lengthSq()===0?0:(keys.ControlLeft?2.8:(sprint?22:8));
+ const heard=distance<noiseRadius;
+ const visibleToCreature=!keys.ControlLeft&&distance<12&&viewDir.dot(towardMonster)<-.15;
+ if(flashlightSpots||heard||visibleToCreature){
+  lastKnownPosition.copy(player.pos);lastKnownPosition.y=0;
+  if(monsterState!=='chase'){monsterState='chase';monsterAlert=7.5;showHint('إنه يعرف مكانك! أطفئ المصباح واختبئ.');playSignal(58,.65,.055)}
+  else monsterAlert=7.5;
+ }else if(monsterState==='chase'){
+  monsterAlert-=dt;
+  if(monsterAlert<=0){monsterState='search';searchTimer=7;showHint('فقد أثرك… تحرك بهدوء.')}
+ }
+ let target=new THREE.Vector3(),speed=0;
+ if(monsterState==='chase'){target.copy(player.pos);speed=keys.ControlLeft?1.5:monsterSpeed}
+ else if(monsterState==='search'){target.copy(lastKnownPosition);speed=1.5;searchTimer-=dt;if(searchTimer<=0&&monster.position.distanceTo(target)<2.5)monsterState='patrol'}
+ else{
+  patrolAngle+=dt*.14;target.set(22+Math.cos(patrolAngle)*9,0,-46+Math.sin(patrolAngle)*12);speed=.8;
+ }
+ const delta=target.clone().sub(monster.position);delta.y=0;const dist=delta.length();
+ if(dist>.5){delta.normalize();monster.position.addScaledVector(delta,speed*dt);monster.rotation.y=Math.atan2(delta.x,delta.z)}
+ monster.position.y=Math.sin(elapsed*5)*.035;
+ const alertLevel=monsterState==='chase'?Math.max(24,100-distance*3.2):monsterState==='search'?35:Math.max(0,18-distance*.5);
+ document.getElementById('threatN').textContent=monsterState==='chase'?'يطاردك':monsterState==='search'?'يبحث عنك':distance<18?'قريب':'يتجول';
+ document.getElementById('threatBar').style.width=Math.min(100,alertLevel)+'%';
+ if(monsterState==='chase'&&distance<1.75)finish('لقد وجدك','سمع خطواتك ورأى ضوء مصباحك. لم يبقَ وقت للهرب.');
+}
+
 function update(dt){if(!player.active||player.dead)return;elapsed+=dt;
 const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0)move.normalize();
 let sprint=keys.ShiftLeft&&player.stamina>1&&!keys.ControlLeft;let speed=sprint?7.2:keys.ControlLeft?1.55:3.5;if(sprint&&move.lengthSq())player.stamina=Math.max(0,player.stamina-24*dt);else player.stamina=Math.min(100,player.stamina+13*dt);
-let next=player.pos.clone().addScaledVector(move,speed*dt);let blocked=trees.some(t=>Math.hypot(next.x-t.x,next.z-t.z)<t.r+.45);if(!blocked)player.pos.copy(next);
-walkBob+=dt*(move.lengthSq()?sprint?13:8:2);camera.position.set(player.pos.x,keys.ControlLeft?1.05:1.68+Math.sin(walkBob)*.025*(move.lengthSq()?1:0),player.pos.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;handRig.rotation.z=Math.sin(walkBob)*.018*(move.lengthSq()?1:0);handRig.position.y=-.34+Math.sin(walkBob)*.008*(move.lengthSq()?1:0);
+let next=player.pos.clone().addScaledVector(move,speed*dt);
+ let blocked=trees.some(t=>Math.hypot(next.x-t.x,next.z-t.z)<t.r+.45);
+ const cabinL=-22,cabinR=-14,cabinF=-31.35,cabinB=-38.65;
+ const crossingFront=player.pos.z>cabinF&&next.z<=cabinF&&next.x>cabinL&&next.x<cabinR;
+ const crossingBack=player.pos.z<cabinB&&next.z>=cabinB&&next.x>cabinL&&next.x<cabinR;
+ const crossingLeft=player.pos.x>cabinL&&next.x<=cabinL&&next.z<cabinB&&next.z>cabinF;
+ const crossingRight=player.pos.x<cabinR&&next.x>=cabinR&&next.z<cabinB&&next.z>cabinF;
+ if(crossingFront&&(!cabinDoorOpen||Math.abs(next.x+18)>.82))blocked=true;
+ if(crossingBack||crossingLeft||crossingRight)blocked=true;
+ if(!blocked)player.pos.copy(next);
+if(move.lengthSq()>0){
+  stepClock-=dt;
+  const interval=keys.ControlLeft?.82:(sprint?.36:.58);
+  if(stepClock<=0){playStep(keys.ControlLeft?.35:(sprint?1.25:.75));stepClock=interval}
+ }else stepClock=0;
+ if(monsterState==='chase'){heartbeatClock-=dt;if(heartbeatClock<=0){playSignal(48,.16,.018);heartbeatClock=.72}}else heartbeatClock=0;
+ walkBob+=dt*(move.lengthSq()?sprint?13:8:2);camera.position.set(player.pos.x,keys.ControlLeft?1.05:1.68+Math.sin(walkBob)*.025*(move.lengthSq()?1:0),player.pos.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;handRig.rotation.z=Math.sin(walkBob)*.018*(move.lengthSq()?1:0);handRig.position.y=-.34+Math.sin(walkBob)*.008*(move.lengthSq()?1:0);
 if(flashlight.visible)player.battery=Math.max(0,player.battery-0.42*dt);if(player.battery<=0)flashlight.visible=false;
-if(elapsed>38)monsterActive=true;if(monsterActive){let target=player.pos.clone();target.y=0;let mp=monster.position.clone();mp.y=0;let dir=target.sub(mp);let d=dir.length();if(d>0.1){dir.normalize();monster.position.addScaledVector(dir,monsterSpeed*dt);monster.rotation.y=Math.atan2(dir.x,dir.z)}if(d<2.0)finish('لقد وجدك','كان الضوء آخر ما رآه… ثم انطفأ كل شيء.');}
-if(player.items===3&&player.pos.distanceTo(new THREE.Vector3(-18,0,-35))<4.5)finish('نجوت… مؤقتاً','خرجت من الكوخ، لكن الغابة لم تنتهِ منك بعد.');
+updateMonster(dt,move,sprint);
 fireflies.forEach((f,i)=>{f.position.y+=Math.sin(elapsed*1.8+i)*dt*.16;f.position.x+=Math.sin(elapsed+i)*dt*.08});
 mistSprites.forEach((m,i)=>{m.position.x+=Math.sin(elapsed*.18+i)*dt*.24;m.position.z+=Math.cos(elapsed*.13+i)*dt*.18});
 const rainAttr=rainGeo.attributes.position;
 for(let i=0;i<rainCount;i++){const yIndex=i*3+1;rainPositions[yIndex]-=18*dt;if(rainPositions[yIndex]<player.pos.y-4){rainPositions[yIndex]=player.pos.y+17+rand()*8;rainPositions[i*3]=(rand()-.5)*45;rainPositions[i*3+2]=(rand()-.5)*45;}}
 rainAttr.needsUpdate=true;rain.position.x=player.pos.x;rain.position.z=player.pos.z;
 cabinLights.forEach((l,i)=>{l.intensity=1.7+Math.sin(elapsed*3+i*2)*.22+rand()*.08});
+radioLight.intensity=.55+Math.sin(elapsed*5)*.24;
 document.getElementById('batteryN').textContent=Math.round(player.battery)+'%';document.getElementById('batteryBar').style.width=player.battery+'%';document.getElementById('staminaN').textContent=Math.round(player.stamina)+'%';document.getElementById('staminaBar').style.width=player.stamina+'%';document.getElementById('staminaBar').className='fill'+(player.stamina<25?' red':'');document.getElementById('clock').textContent='02:'+String(Math.floor(elapsed/2)%60).padStart(2,'0')+' AM';
 }
 function animate(now){let dt=Math.min((now-last)/1000,.04);last=now;update(dt);pickups.forEach((p,i)=>{if(p.visible){p.rotation.y+=dt*.65;p.position.y=.55+Math.sin(now*.0015+i)*.12}});renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
