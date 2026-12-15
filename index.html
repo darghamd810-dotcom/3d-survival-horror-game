@@ -350,7 +350,7 @@ document.addEventListener('mousemove',e=>{if(!locked||!player.active)return;play
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&player.active){flashlight.visible=!flashlight.visible;showHint(flashlight.visible?'المصباح يعمل':'أطفأت المصباح')}if(e.code==='KeyE'&&player.active)interact();if(e.code==='Escape'&&player.active)showHint('اضغط داخل اللعبة للعودة')});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
-const isTouchDevice=window.matchMedia('(pointer: coarse)').matches||('ontouchstart' in window);
+const isTouchDevice=window.matchMedia('(pointer: coarse)').matches||('ontouchstart' in window)||window.innerWidth<=900;
 const stickZone=document.getElementById('stickZone'),stickKnob=document.getElementById('stickKnob');
 let stickPointer=null;
 function clearStick(){['KeyW','KeyA','KeyS','KeyD'].forEach(k=>keys[k]=false);stickKnob.style.transform='translate(-50%,-50%)'}
