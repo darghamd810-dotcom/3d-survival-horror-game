@@ -96,6 +96,7 @@ window.addEventListener('unhandledrejection',function(e){
 <div id="end"><div class="panel"><div class="eyebrow">SIGNAL LOST</div><h2 id="endTitle">لقد وجدك</h2><p class="sub" id="endText">الظلام ابتلع آخر ضوء.</p><button id="restart">حاول مرة أخرى</button></div></div>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x06100f);
@@ -134,7 +135,29 @@ const soilCtx=soilCanvas.getContext('2d');soilCtx.fillStyle='#20241f';soilCtx.fi
 for(let i=0;i<14500;i++){const x=rand()*512,y=rand()*512,r=.35+rand()*2.1;soilCtx.fillStyle=rand()>.5?'rgba(92,83,65,.20)':'rgba(4,12,9,.34)';soilCtx.beginPath();soilCtx.arc(x,y,r,0,Math.PI*2);soilCtx.fill()}
 for(let i=0;i<280;i++){const x=rand()*512,y=rand()*512;soilCtx.fillStyle='rgba(47,76,48,.13)';soilCtx.beginPath();soilCtx.ellipse(x,y,4+rand()*18,2+rand()*8,rand()*Math.PI,0,Math.PI*2);soilCtx.fill()}
 const soilTex=new THREE.CanvasTexture(soilCanvas);soilTex.wrapS=soilTex.wrapT=THREE.RepeatWrapping;soilTex.repeat.set(38,38);soilTex.colorSpace=THREE.SRGBColorSpace;
-const soilMat=new THREE.MeshStandardMaterial({map:soilTex,color:0xb5b5a7,roughness:.93,metalness:.02});
+const soilMat=new THREE.MeshPhysicalMaterial({map:soilTex,color:0xb5b5a7,roughness:.94,metalness:.015,clearcoat:.12,clearcoatRoughness:.68});
+
+// Free CC0 PBR ground maps from Poly Haven (Forest Ground 03, 1K).
+// The existing canvas texture remains a safe fallback if a remote map is unavailable.
+const pbrTextureLoader=new THREE.TextureLoader();
+pbrTextureLoader.setCrossOrigin('anonymous');
+function loadPbrMap(url,material,slot,repeatX,repeatY,isColor=false){
+ pbrTextureLoader.load(url,texture=>{
+  texture.wrapS=THREE.RepeatWrapping;
+  texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(repeatX,repeatY);
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  if(isColor)texture.colorSpace=THREE.SRGBColorSpace;
+  material[slot]=texture;
+  if(slot==='map')material.color.set(0xffffff);
+  if(slot==='normalMap'&&material.normalScale)material.normalScale.set(.72,.72);
+  material.needsUpdate=true;
+ },undefined,err=>console.warn('Optional CC0 texture failed; procedural fallback retained:',url,err));
+}
+const groundPbrRoot='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/';
+loadPbrMap(groundPbrRoot+'forrest_ground_03_diff_1k.jpg',soilMat,'map',145,145,true);
+loadPbrMap(groundPbrRoot+'forrest_ground_03_nor_gl_1k.jpg',soilMat,'normalMap',145,145);
+loadPbrMap(groundPbrRoot+'forrest_ground_03_rough_1k.jpg',soilMat,'roughnessMap',145,145);
 const groundGeo=new THREE.PlaneGeometry(500,500,112,112);
 const gp=groundGeo.attributes.position;
 for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getY(i);gp.setZ(i,Math.sin(x*.055)*.17+Math.cos(z*.046)*.16+Math.sin((x+z)*.031)*.11)}
@@ -205,6 +228,87 @@ rocks.instanceMatrix.needsUpdate=true;scene.add(rocks);
 const pathStones=new THREE.InstancedMesh(rockGeo,rockMat,72);
 for(let i=0;i<72;i++){const t=(i+rand()*.35)/72,x=-18*t+(rand()-.5)*2.4,z=5-40*t+(rand()-.5)*2.0;dummy.position.set(x,groundHeight(x,z)+.02,z);dummy.rotation.set(rand()*.25,rand()*6.28,rand()*.22);dummy.scale.set(.28+rand()*.6,.08+rand()*.16,.38+rand()*.9);dummy.updateMatrix();pathStones.setMatrixAt(i,dummy.matrix)}
 pathStones.instanceMatrix.needsUpdate=true;scene.add(pathStones);
+
+// Real scanned forest props (CC0 / Poly Haven, 1K glTF).
+// Each asset includes its own binary mesh and PBR maps; procedural props remain as fallback.
+const forestAssetLoader=new GLTFLoader();
+forestAssetLoader.setCrossOrigin('anonymous');
+const assetLowPower=window.matchMedia('(pointer: coarse)').matches||innerWidth<=900;
+function pickSourceMesh(gltf){
+ let found=null;
+ gltf.scene.traverse(node=>{if(!found&&node.isMesh)found=node});
+ return found;
+}
+function placeModelInstances(gltf,kind,count){
+ const source=pickSourceMesh(gltf);
+ if(!source||!source.geometry){console.warn('CC0 asset has no renderable mesh:',kind);return null}
+ const geometry=source.geometry;
+ if(!geometry.boundingBox)geometry.computeBoundingBox();
+ const minY=geometry.boundingBox?geometry.boundingBox.min.y:0;
+ const instances=new THREE.InstancedMesh(geometry,source.material,count);
+ instances.name='CC0_'+kind;
+ instances.castShadow=true;
+ instances.receiveShadow=true;
+ const transform=new THREE.Object3D();
+ let placed=0,attempts=0;
+ while(placed<count&&attempts<count*12){
+  attempts++;
+  let x,z,scale;
+  if(kind==='rock'){
+   const angle=rand()*Math.PI*2,radius=9+rand()*104;
+   x=Math.cos(angle)*radius;z=Math.sin(angle)*radius;
+   scale=3.6+rand()*5.4;
+  }else if(kind==='stump'){
+   const angle=rand()*Math.PI*2,radius=10+rand()*76;
+   x=Math.cos(angle)*radius;z=Math.sin(angle)*radius;
+   scale=1.0+rand()*.58;
+  }else{
+   const angle=rand()*Math.PI*2,radius=13+rand()*72;
+   x=Math.cos(angle)*radius;z=Math.sin(angle)*radius;
+   scale=1.05+rand()*.42;
+  }
+  if(Math.hypot(x,z-5)<10||Math.hypot(x+18,z+35)<12)continue;
+  const y=groundHeight(x,z)-minY*scale+(kind==='log'?.025:0);
+  transform.position.set(x,y,z);
+  transform.rotation.set(kind==='log'?(rand()-.5)*.12:(rand()-.5)*.2,rand()*Math.PI*2,kind==='log'?(rand()-.5)*.12:(rand()-.5)*.16);
+  transform.scale.setScalar(scale);
+  transform.updateMatrix();
+  instances.setMatrixAt(placed,transform.matrix);
+  if(instances.setColorAt){
+   const shade=.82+rand()*.22;
+   instances.setColorAt(placed,new THREE.Color(shade,shade,shade));
+  }
+  if(kind==='rock')trees.push({x,z,r:scale*.17});
+  if(kind==='stump')trees.push({x,z,r:scale*.34});
+  placed++;
+ }
+ instances.count=placed;
+ instances.instanceMatrix.needsUpdate=true;
+ if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
+ scene.add(instances);
+ return instances;
+}
+function loadForestAsset(url,kind,count,onSuccess){
+ forestAssetLoader.load(url,gltf=>{
+  const instances=placeModelInstances(gltf,kind,count);
+  if(instances&&onSuccess)onSuccess();
+ },undefined,error=>{
+  console.warn('CC0 forest model unavailable; procedural fallback retained:',kind,error);
+ });
+}
+loadForestAsset(
+ 'https://cdn.codexve.cn/polyhaven-rock-07/model/rock_07_1k.gltf',
+ 'rock',assetLowPower?34:68,
+ ()=>{rocks.visible=false;pathStones.visible=false}
+);
+loadForestAsset(
+ 'https://cdn.codexve.cn/polyhaven-tree-stump-02/model/tree_stump_02_1k.gltf',
+ 'stump',assetLowPower?4:9
+);
+loadForestAsset(
+ 'https://cdn.codexve.cn/polyhaven-dead-tree-trunk/model/dead_tree_trunk_1k.gltf',
+ 'log',assetLowPower?2:4
+);
 // Shallow glossy puddles catch the moonlight along the path.
 const puddleMat=new THREE.MeshPhysicalMaterial({color:0x182321,roughness:.16,metalness:.12,clearcoat:.95,clearcoatRoughness:.08,transparent:true,opacity:.82});
 for(let i=0;i<18;i++){const t=.08+rand()*.88,x=-18*t+(rand()-.5)*2.6,z=5-40*t+(rand()-.5)*2.8,p=new THREE.Mesh(new THREE.CircleGeometry(1,20),puddleMat);p.rotation.x=-Math.PI/2;p.rotation.z=rand()*Math.PI;p.position.set(x,groundHeight(x,z)+.015,z);p.scale.set(.4+rand()*.9,.3+rand()*.8,1);scene.add(p)}
@@ -232,6 +336,14 @@ const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9d1d2,siz
 // Weather-beaten cabin with stacked log walls, moss roof, porch, chimney and warm windows.
 const cabin=new THREE.Group();
 const cabinWood=new THREE.MeshStandardMaterial({color:0x58432f,map:barkTex,roughness:.98});
+// Free CC0 Pine Bark maps from Poly Haven, used on the trunks and cabin logs.
+const pineBarkRoot='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/';
+loadPbrMap(pineBarkRoot+'pine_bark_diff_1k.jpg',barkMat,'map',1.2,4.4,true);
+loadPbrMap(pineBarkRoot+'pine_bark_nor_gl_1k.jpg',barkMat,'normalMap',1.2,4.4);
+loadPbrMap(pineBarkRoot+'pine_bark_rough_1k.jpg',barkMat,'roughnessMap',1.2,4.4);
+loadPbrMap(pineBarkRoot+'pine_bark_diff_1k.jpg',cabinWood,'map',1.3,1.6,true);
+loadPbrMap(pineBarkRoot+'pine_bark_nor_gl_1k.jpg',cabinWood,'normalMap',1.3,1.6);
+loadPbrMap(pineBarkRoot+'pine_bark_rough_1k.jpg',cabinWood,'roughnessMap',1.3,1.6);
 const darkWood=new THREE.MeshStandardMaterial({color:0x211d17,roughness:1});
 const roofMat=new THREE.MeshStandardMaterial({color:0x202b25,roughness:1});
 const stoneMat=new THREE.MeshStandardMaterial({color:0x343a35,roughness:1});
