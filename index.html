@@ -180,6 +180,13 @@ const rockGeo=new THREE.DodecahedronGeometry(1,1),rockMat=new THREE.MeshStandard
 const rocks=new THREE.InstancedMesh(rockGeo,rockMat,280);
 for(let i=0;i<280;i++){const a=rand()*6.28,r=7+rand()*110,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(x,groundHeight(x,z)+.1,z);dummy.rotation.set(rand()*2,rand()*6.28,rand()*2);dummy.scale.set(.3+rand()*1.4,.18+rand()*.55,.4+rand()*1.2);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix)}
 rocks.instanceMatrix.needsUpdate=true;scene.add(rocks);
+// Broken stone trail through wet ground toward the abandoned cabin.
+const pathStones=new THREE.InstancedMesh(rockGeo,rockMat,72);
+for(let i=0;i<72;i++){const t=(i+rand()*.35)/72,x=-18*t+(rand()-.5)*2.4,z=5-40*t+(rand()-.5)*2.0;dummy.position.set(x,groundHeight(x,z)+.02,z);dummy.rotation.set(rand()*.25,rand()*6.28,rand()*.22);dummy.scale.set(.28+rand()*.6,.08+rand()*.16,.38+rand()*.9);dummy.updateMatrix();pathStones.setMatrixAt(i,dummy.matrix)}
+pathStones.instanceMatrix.needsUpdate=true;scene.add(pathStones);
+// Shallow glossy puddles catch the moonlight along the path.
+const puddleMat=new THREE.MeshPhysicalMaterial({color:0x182321,roughness:.16,metalness:.12,clearcoat:.95,clearcoatRoughness:.08,transparent:true,opacity:.82});
+for(let i=0;i<18;i++){const t=.08+rand()*.88,x=-18*t+(rand()-.5)*2.6,z=5-40*t+(rand()-.5)*2.8,p=new THREE.Mesh(new THREE.CircleGeometry(1,20),puddleMat);p.rotation.x=-Math.PI/2;p.rotation.z=rand()*Math.PI;p.position.set(x,groundHeight(x,z)+.015,z);p.scale.set(.4+rand()*.9,.3+rand()*.8,1);scene.add(p)}
 
 // Moon disc and a soft atmospheric halo.
 const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(4,24,16),new THREE.MeshBasicMaterial({color:0xd6e2dd}));
@@ -220,9 +227,9 @@ for(let layer=0;layer<9;layer++){
  cabinLog(-3.83,y,0,6.9,false,.18);
  cabinLog(3.83,y,0,6.9,false,.18);
 }
-const door=new THREE.Mesh(new THREE.BoxGeometry(1.25,2.55,.17),darkWood);door.position.set(-.1,1.65,3.43);door.castShadow=true;cabin.add(door);
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.25,2.55,.17),darkWood);door.position.set(-.1,1.65,3.64);door.castShadow=true;cabin.add(door);
 const doorFrameMat=new THREE.MeshStandardMaterial({color:0x6b4f32,roughness:1});
-for(const x of [-.83,.63]){const j=new THREE.Mesh(new THREE.BoxGeometry(.13,2.75,.22),doorFrameMat);j.position.set(x,1.67,3.48);cabin.add(j)}
+for(const x of [-.83,.63]){const j=new THREE.Mesh(new THREE.BoxGeometry(.13,2.75,.22),doorFrameMat);j.position.set(x,1.67,3.69);cabin.add(j)}
 const windowGlass=new THREE.MeshStandardMaterial({color:0xffc77b,emissive:0xff8c38,emissiveIntensity:1.25,roughness:.35});
 function cabinWindow(x,y,z,w=1.05,h=1.0){
  const pane=new THREE.Mesh(new THREE.BoxGeometry(w,h,.07),windowGlass);pane.position.set(x,y,z);cabin.add(pane);
@@ -232,7 +239,7 @@ function cabinWindow(x,y,z,w=1.05,h=1.0){
  const cross=new THREE.Mesh(new THREE.BoxGeometry(.055,h,.15),frame);cross.position.set(x,y,z+.02);cabin.add(cross);
  const light=new THREE.PointLight(0xffa65d,2.0,10);light.position.set(x,y,z+1.5);cabin.add(light);return light;
 }
-const cabinLights=[cabinWindow(-2.2,1.7,3.48,.95,1.15),cabinWindow(2.25,1.7,3.48,1.0,1.15)];
+const cabinLights=[cabinWindow(-2.2,1.7,3.64,.95,1.15),cabinWindow(2.25,1.7,3.64,1.0,1.15)];
 // Side window and shutters.
 cabinWindow(-3.91,1.65,-.6,.85,1.05);
 const roofLeft=new THREE.Mesh(new THREE.BoxGeometry(8.7,.28,5.3),roofMat);roofLeft.position.set(0,3.95,2.0);roofLeft.rotation.x=.48;roofLeft.castShadow=true;cabin.add(roofLeft);
