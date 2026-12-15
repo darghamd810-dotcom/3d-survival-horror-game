@@ -4,9 +4,9 @@ All third-party assets added in this stage are CC0 1.0 (public domain). They may
 
 ## Poly Haven models
 
-- Rock 07 — artist: Jenelle van Heerden. Original asset page: https://polyhaven.com/a/rock_07. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-rock-07/
-- Tree Stump 02 — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/tree_stump_02. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-tree-stump-02/
-- Dead Tree Trunk — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/dead_tree_trunk. 1K glTF model with diffuse, normal and ARM textures. Runtime mirror: https://codexve.cn/en/asset/polyhaven-dead-tree-trunk/
+- Rock 07 — artist: Jenelle van Heerden. Original asset page: https://polyhaven.com/a/rock_07. 1K glTF model with diffuse, normal and ARM textures. Runtime source: https://polyhaven.com/a/rock_07 and https://api.polyhaven.com/files/rock_07
+- Tree Stump 02 — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/tree_stump_02. 1K glTF model with diffuse, normal and ARM textures. Runtime source: https://polyhaven.com/a/tree_stump_02 and https://api.polyhaven.com/files/tree_stump_02
+- Dead Tree Trunk — artist: Rob Tuytel. Original asset page: https://polyhaven.com/a/dead_tree_trunk. 1K glTF model with diffuse, normal and ARM textures. Runtime source: https://polyhaven.com/a/dead_tree_trunk and https://api.polyhaven.com/files/dead_tree_trunk
 
 ## Poly Haven PBR textures
 
