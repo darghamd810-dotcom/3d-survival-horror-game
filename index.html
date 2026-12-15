@@ -338,7 +338,7 @@ function playSignal(freq=105,duration=.42,volume=.045){
 }
 document.getElementById('soundBtn').addEventListener('click',()=>{
  audioEnabled=!audioEnabled;
- if(ambientGain&&audioCtx)ambientGain.gain.setTargetAtTime(audioEnabled?.075:0,audioCtx.currentTime,.12);
+ if(audioCtx){if(audioEnabled)audioCtx.resume?.();else audioCtx.suspend?.()}
  document.getElementById('soundBtn').textContent='الصوت: '+(audioEnabled?'يعمل':'صامت');
  if(audioEnabled)initAudio();
 });
@@ -408,7 +408,7 @@ function updateMonster(dt,move,sprint){
  const flashlightSpots=flashlight.visible&&distance<29&&viewDir.dot(towardMonster)>.91;
  const noiseRadius=move.lengthSq()===0?0:(keys.ControlLeft?2.8:(sprint?22:8));
  const heard=distance<noiseRadius;
- const visibleToCreature=!keys.ControlLeft&&distance<12&&viewDir.dot(towardMonster)<-.15;
+ const visibleToCreature=!keys.ControlLeft&&distance<10;
  if(flashlightSpots||heard||visibleToCreature){
   lastKnownPosition.copy(player.pos);lastKnownPosition.y=0;
   if(monsterState!=='chase'){monsterState='chase';monsterAlert=7.5;showHint('إنه يعرف مكانك! أطفئ المصباح واختبئ.');playSignal(58,.65,.055)}
@@ -447,12 +447,13 @@ let next=player.pos.clone().addScaledVector(move,speed*dt);
  if(!blocked)player.pos.copy(next);
 if(move.lengthSq()>0){
   stepClock-=dt;
-  const interval=keys.ControlLeft?.82:(sprint?.36:.58);
-  if(stepClock<=0){playStep(keys.ControlLeft?.35:(sprint?1.25:.75));stepClock=interval}
+  const interval=keys.ControlLeft ? .82 : (sprint ? .36 : .58);
+  if(stepClock<=0){playStep(keys.ControlLeft ? .35 : (sprint ? 1.25 : .75));stepClock=interval}
  }else stepClock=0;
  if(monsterState==='chase'){heartbeatClock-=dt;if(heartbeatClock<=0){playSignal(48,.16,.018);heartbeatClock=.72}}else heartbeatClock=0;
  walkBob+=dt*(move.lengthSq()?sprint?13:8:2);camera.position.set(player.pos.x,keys.ControlLeft?1.05:1.68+Math.sin(walkBob)*.025*(move.lengthSq()?1:0),player.pos.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;handRig.rotation.z=Math.sin(walkBob)*.018*(move.lengthSq()?1:0);handRig.position.y=-.34+Math.sin(walkBob)*.008*(move.lengthSq()?1:0);
 if(flashlight.visible)player.battery=Math.max(0,player.battery-0.42*dt);if(player.battery<=0)flashlight.visible=false;
+ flashlight.intensity=player.battery<12?70+Math.sin(elapsed*17)*18:100;
 updateMonster(dt,move,sprint);
 fireflies.forEach((f,i)=>{f.position.y+=Math.sin(elapsed*1.8+i)*dt*.16;f.position.x+=Math.sin(elapsed+i)*dt*.08});
 mistSprites.forEach((m,i)=>{m.position.x+=Math.sin(elapsed*.18+i)*dt*.24;m.position.z+=Math.cos(elapsed*.13+i)*dt*.18});
