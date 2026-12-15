@@ -159,7 +159,7 @@ for(let i=0;i<TREE_COUNT;i++){
  }
 }
 trunks.count=TREE_COUNT;crowns.count=crownIndex;boughs.count=boughIndex;
-trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;boughs.instanceMatrix.needsUpdate=true;
+trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;boughs.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
 trunks.castShadow=true;crowns.castShadow=true;boughs.castShadow=true;
 scene.add(trunks,crowns,boughs);
 
@@ -168,7 +168,7 @@ const grassGeo=new THREE.ConeGeometry(.065,.58,3);
 const grassMat=new THREE.MeshStandardMaterial({color:0x536b42,roughness:1});
 const grass=new THREE.InstancedMesh(grassGeo,grassMat,3400);
 for(let i=0;i<3400;i++){const a=rand()*Math.PI*2,r=3+rand()*105,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(x,groundHeight(x,z)+.18,z);dummy.rotation.set((rand()-.5)*.3,rand()*6.28,(rand()-.5)*.3);const sc=.35+rand()*.9;dummy.scale.set(sc,sc,sc);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);if(i%3===0)grass.setColorAt(i,new THREE.Color(rand()>.5?0x43593b:0x6b7044))}
-grass.instanceMatrix.needsUpdate=true;scene.add(grass);
+grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;scene.add(grass);
 const shrubGeo=new THREE.IcosahedronGeometry(.55,1);
 const shrubMat=new THREE.MeshStandardMaterial({color:0x253b2a,roughness:1});
 const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,520);
