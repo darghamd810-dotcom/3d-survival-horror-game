@@ -451,7 +451,8 @@ loadForestAsset('dead_tree_trunk','log',assetLowPower?2:4);
 // It contains several natural sapling silhouettes with twig cards and layered needles.
 // Hide the old procedural pole-and-clump trees only after the scanned asset has loaded.
 function loadMainPines(){
- const assetId='pine_sapling_small';
+ // Medium fir has a fuller, wider branch silhouette than the small sapling used before.
+ const assetId='fir_sapling_medium';
  const loader=makePolyHavenLoader(assetId);
  const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/'+assetId+'/'+assetId+'_1k.gltf';
  loader.load(url,gltf=>{
@@ -459,15 +460,14 @@ function loadMainPines(){
   source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source);
   const size=bounds.getSize(new THREE.Vector3());
-  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Pine model has invalid bounds; keeping procedural fallback.');return}
-  const targetHeight=assetLowPower?7.2:8.2;
+  if(!Number.isFinite(size.y)||size.y<.01){console.warn('Fir model has invalid bounds; keeping procedural fallback.');return}
+  const targetHeight=assetLowPower?10.2:12.4;
   const scale=targetHeight/size.y;
   const centerX=(bounds.min.x+bounds.max.x)*.5,centerZ=(bounds.min.z+bounds.max.z)*.5;
+  // A fuller central stand, with staggered depth and varied spacing to avoid a planted-row look.
   const placements=assetLowPower
-   ? [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48]]
-   : [[-7,-10],[9,-17],[-16,-27],[14,-34],[-3,-48],[28,-27],[-31,-43],[23,-58]];
-  // The first TREE_COUNT collision entries belong to the old procedural pines.
-  // Replace those invisible collision blockers with the true model footprints.
+   ? [[-5,-9],[6,-15],[-13,-22],[13,-27],[-2,-34],[22,-40],[-23,-43],[7,-51]]
+   : [[-5,-9],[6,-15],[-13,-22],[13,-27],[-2,-34],[22,-40],[-23,-43],[7,-51],[-34,-57],[31,-62],[-10,-69],[18,-76]];
   trunks.visible=false;boughs.visible=false;foliage.visible=false;
   trees.splice(0,TREE_COUNT);
   placements.forEach((point,index)=>{
@@ -481,17 +481,18 @@ function loadMainPines(){
       const mats=Array.isArray(node.material)?node.material:[node.material];
       for(const mat of mats){mat.side=THREE.DoubleSide;mat.needsUpdate=true}
      }
-   }
+    }
    });
    group.add(model);
-   group.scale.setScalar(scale*(.94+(index%3)*.06));
+   const variation=[.92,1.04,1.12,.98,1.08, .95][index%6];
+   group.scale.setScalar(scale*variation);
    group.rotation.y=rand()*Math.PI*2;
    group.position.set(point[0],groundHeight(point[0],point[1]),point[1]);
    scene.add(group);
    trees.push({x:point[0],z:point[1],r:Math.max(size.x,size.z)*scale*.30});
   });
-  console.info('Loaded realistic Poly Haven pine groups:',placements.length,'asset:',assetId);
- },undefined,error=>console.warn('CC0 pine model failed to load; procedural fallback remains visible:',error));
+  console.info('Loaded fuller Poly Haven fir stand:',placements.length,'asset:',assetId);
+ },undefined,error=>console.warn('CC0 medium fir failed to load; procedural fallback remains visible:',error));
 }
 loadMainPines();
 // Shallow glossy puddles catch the moonlight along the path.
