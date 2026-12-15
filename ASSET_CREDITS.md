@@ -16,3 +16,5 @@ All third-party assets added in this stage are CC0 1.0 (public domain). They may
 ## License
 
 Poly Haven states that its assets are released under CC0 1.0: https://polyhaven.com/license
+
+- Fir Sapling — author: Rob Tuytel. Original asset page: https://polyhaven.com/a/fir_sapling. Three conifer sapling variations, glTF 1K package with branch and twig PBR textures; CC0 1.0. This asset is loaded as a small cluster near the trail to limit scene cost.
