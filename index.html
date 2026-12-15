@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>THE LAST LIGHT — Blackwood</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030807;color:#e8eee9;font-family:Cairo,system-ui}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.55) 100%);z-index:2}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.08;z-index:3;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E")}
+#hud{position:fixed;inset:0;z-index:4;pointer-events:none;display:none}
+.top{position:absolute;top:22px;right:26px;display:flex;gap:10px;align-items:center}.tag{padding:8px 13px;border:1px solid #a6b7a433;background:#06110fbb;border-radius:9px;font-size:12px;letter-spacing:.5px}.dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#b9d6ae;box-shadow:0 0 12px #b9d6ae;margin-left:7px}
+.stats{position:absolute;left:26px;top:22px;width:205px;background:#06110fc9;border:1px solid #a6b7a422;border-radius:12px;padding:12px 14px}.stat{margin:5px 0;font-size:11px;color:#aab8af}.bar{height:4px;background:#26332e;border-radius:4px;margin-top:5px;overflow:hidden}.fill{height:100%;background:#c7d6ad;width:100%;transition:width .2s}.fill.red{background:#b96e63}
+.objective{position:absolute;right:26px;bottom:25px;padding:12px 15px;background:#06110fc9;border:1px solid #a6b7a422;border-radius:10px;font-size:12px;max-width:280px}.objective b{display:block;color:#d7e1d1;margin-bottom:4px}.cross{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);opacity:.75}.cross:before,.cross:after{content:"";position:absolute;background:#e4eee6}.cross:before{width:1px;height:13px;left:6px}.cross:after{height:1px;width:13px;top:6px}
+#hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);padding:9px 16px;background:#06110fe0;border:1px solid #b4c8b333;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s}
+#menu,#end{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(1,5,4,.78),rgba(1,7,6,.54)),radial-gradient(ellipse at 72% 48%,#1a3027 0%,#07100d 52%,#020504 100%);padding:22px}
+.panel{width:min(650px,100%);padding:clamp(24px,5vw,54px);background:linear-gradient(145deg,#101b17eF,#07100df2);border:1px solid #c1d2c22b;border-radius:18px;box-shadow:0 25px 100px #000b;position:relative;overflow:hidden}
+.eyebrow{font-size:11px;letter-spacing:4px;color:#9eb29d;margin-bottom:14px;direction:ltr;text-align:right}
+h1{font-size:clamp(34px,7vw,68px);line-height:1.05;margin:0 0 12px;font-weight:900;letter-spacing:1px;direction:ltr;text-align:right;color:#edf2e9}
+h1 span{color:#a9bd9e}.sub{font-size:14px;color:#aab8af;line-height:2;margin:0 0 25px;max-width:510px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0 25px}.feature{background:#ffffff08;border:1px solid #ffffff12;padding:12px;border-radius:9px;font-size:11px;color:#b7c4b9}.feature strong{display:block;color:#e1e9df;font-size:12px;margin-bottom:3px}
+button{font:700 14px Cairo;cursor:pointer;border:0;border-radius:8px;padding:13px 23px;background:#d6e0c9;color:#152019;transition:.2s}button:hover{background:#eef4e7;transform:translateY(-1px)}.secondary{background:transparent;color:#c2d0c3;border:1px solid #a9c0aa55;margin-right:8px}
+.controls{font-size:11px;color:#829389;margin-top:18px;line-height:2}
+#end{display:none;background:#030807df}#end .panel{text-align:center;max-width:480px}#end h2{font-size:36px;margin:0 0 10px}
+@media(max-width:600px){.stats{left:10px;top:10px;width:150px;padding:8px}.top{right:10px;top:10px}.tag{font-size:10px;padding:6px 8px}.objective{right:10px;bottom:12px;max-width:210px;font-size:10px}.features{grid-template-columns:1fr}.panel{padding:24px}.controls{font-size:10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div><div id="grain"></div>
+<div id="hud"><div class="top"><div class="tag"><span class="dot"></span>BLACKWOOD FOREST</div><div class="tag" id="clock">02:17 AM</div></div>
+<div class="stats"><div class="stat">طاقة المصباح <span id="batteryN" style="float:left">100%</span><div class="bar"><div class="fill" id="batteryBar"></div></div></div><div class="stat">القدرة على التحمل <span id="staminaN" style="float:left">100%</span><div class="bar"><div class="fill" id="staminaBar"></div></div></div><div class="stat">البطاريات <span id="itemsN" style="float:left">0 / 3</span></div></div>
+<div class="cross"></div><div class="objective"><b>المهمة — ابقَ على قيد الحياة</b><span id="objectiveText">اعثر على 3 بطاريات. الضوء هو الشيء الوحيد الذي يحميك.</span></div><div id="hint"></div></div>
+<div id="menu"><div class="panel"><div class="eyebrow">A FIRST-PERSON SURVIVAL HORROR</div><h1>THE LAST <span>LIGHT</span></h1><p class="sub">استيقظتَ في قلب غابة بلا نهاية. لا توجد شبكة، ولا طريق واضح للخروج. مصباحك يضعف… وهناك شيء يتحرك بين الأشجار عندما لا تنظر إليه.</p><div class="features"><div class="feature"><strong>غابة حيّة</strong>ضباب، رياح، أشجار كثيفة وأصوات بعيدة</div><div class="feature"><strong>مصباح محدود</strong>راقب البطارية وابحث عن بدائل</div><div class="feature"><strong>شيء يطاردك</strong>لا تصدر ضجيجاً… ولا تثق بالظلام</div></div><button id="start">ابدأ الرحلة</button><button class="secondary" id="how">طريقة اللعب</button><div class="controls" id="controls">W A S D للحركة · SHIFT للركض · CTRL للانحناء · F للمصباح · E للتفاعل · ESC لإيقاف المؤشر</div></div></div>
+<div id="end"><div class="panel"><div class="eyebrow">SIGNAL LOST</div><h2 id="endTitle">لقد وجدك</h2><p class="sub" id="endText">الظلام ابتلع آخر ضوء.</p><button id="restart">حاول مرة أخرى</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030907);scene.fog=new THREE.FogExp2(0x07100d,.027);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,240);camera.position.set(0,1.68,5);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x718a86,0x11170f,.38));
+const moon=new THREE.DirectionalLight(0x8aa9b5,.45);moon.position.set(-35,55,18);scene.add(moon);
+const groundMat=new THREE.MeshStandardMaterial({color:0x101b13,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const barkMats=[0x211d17,0x29251d,0x181d17].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const leafMats=[0x0d1b14,0x102319,0x17291c,0x0a1712].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const trunkGeo=new THREE.CylinderGeometry(.19,.34,1,7);const crownGeo=new THREE.ConeGeometry(1,2.8,7);
+let seed=771;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const trees=[];for(let i=0;i<460;i++){let a=rand()*Math.PI*2,r=12+rand()*135,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<6&&z<3&&z>-35)continue;let h=5+rand()*7;let trunk=new THREE.Mesh(trunkGeo,barkMats[Math.floor(rand()*3)]);trunk.position.set(x,h/2-.1,z);trunk.scale.set(0.75+rand()*.8,h,0.75+rand()*.8);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(crownGeo,leafMats[Math.floor(rand()*4)]);crown.position.set(x,h*.82,z);crown.scale.set(1.3+rand()*1.5,1.2+rand()*1.6,1.3+rand()*1.5);crown.castShadow=true;scene.add(crown);trees.push({x,z,r:1.0})}
+const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x202722,roughness:1});for(let i=0;i<95;i++){let a=rand()*6.28,r=8+rand()*105,o=new THREE.Mesh(rockGeo,rockMat);o.position.set(Math.cos(a)*r,-.2+rand()*.3,Math.sin(a)*r);o.scale.set(.3+rand()*1.4,.2+rand()*.65,.4+rand()*1.2);o.rotation.set(rand(),rand(),rand());scene.add(o)}
+// Broken cabin
+const cabin=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:0x30261c,roughness:1});const wall=new THREE.Mesh(new THREE.BoxGeometry(5,2.5,4),wood);wall.position.y=1.25;cabin.add(wall);const roof=new THREE.Mesh(new THREE.ConeGeometry(3.8,1.8,4),new THREE.MeshStandardMaterial({color:0x171b16,roughness:1}));roof.position.y=3.25;roof.rotation.y=Math.PI/4;cabin.add(roof);cabin.position.set(-18,0,-35);scene.add(cabin);
+const door=new THREE.Mesh(new THREE.BoxGeometry(.95,2,.12),new THREE.MeshStandardMaterial({color:0x090d0b}));door.position.set(-18,1,-32.94);scene.add(door);
+const player={pos:new THREE.Vector3(0,1.68,5),yaw:0,pitch:0,stamina:100,battery:100,items:0,health:100,crouch:false,active:false,dead:false};
+camera.position.copy(player.pos);
+const flashlight=new THREE.SpotLight(0xddeaff,100,36,Math.PI/7,.45,1.3);flashlight.castShadow=true;camera.add(flashlight);flashlight.position.set(.16,-.1,-.2);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const glow=new THREE.PointLight(0x9cc5a8,.5,7);camera.add(glow);glow.position.set(0,-.2,0);
+const fireflies=[];const flyGeo=new THREE.SphereGeometry(.035,6,6),flyMat=new THREE.MeshBasicMaterial({color:0x9ebc81});for(let i=0;i<48;i++){let f=new THREE.Mesh(flyGeo,flyMat);f.position.set((rand()-.5)*65,.5+rand()*4,-rand()*85);scene.add(f);fireflies.push(f)}
+// Collectible batteries and notes
+const pickups=[];const batteryGeo=new THREE.BoxGeometry(.22,.42,.16),batteryMat=new THREE.MeshStandardMaterial({color:0x9cbb79,emissive:0x405b2a,emissiveIntensity:1.8});for(let i=0;i<3;i++){let p=new THREE.Group();let b=new THREE.Mesh(batteryGeo,batteryMat);p.add(b);let light=new THREE.PointLight(0x9acb70,1.6,5);p.add(light);p.position.set([-12,17,30][i],.55,[-19,-54,-82][i]);scene.add(p);pickups.push(p)}
+// Stalking creature, mostly silhouette
+const monster=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x070b09,roughness:1});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,1.25,5,7),dark);body.position.y=1.4;monster.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,8),dark);head.position.y=2.35;monster.add(head);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xd3c88a}));eye.position.set(s*.14,2.38,-.31);monster.add(eye)}for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.07,1.1,6),dark);leg.position.set(s*.2,.45,0);monster.add(leg)}monster.position.set(20,0,-42);scene.add(monster);let monsterActive=false,monsterSpeed=1.15,scare=0;
+const keys={};let last=performance.now(),elapsed=0,walkBob=0,locked=false;
+function showHint(t){let h=document.getElementById('hint');h.textContent=t;h.style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>h.style.opacity=0,2100)}
+function start(){document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';player.active=true;renderer.domElement.requestPointerLock?.()}
+document.getElementById('start').onclick=start;document.getElementById('how').onclick=()=>showHint('تحرك بهدوء، اقترب من البطاريات واضغط E. لا تدع المصباح ينطفئ.');document.getElementById('restart').onclick=()=>location.reload();
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement});
+document.addEventListener('mousemove',e=>{if(!locked||!player.active)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0018;player.pitch=THREE.MathUtils.clamp(player.pitch,-1.35,1.35)});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&player.active){flashlight.visible=!flashlight.visible;showHint(flashlight.visible?'المصباح يعمل':'أطفأت المصباح')}if(e.code==='KeyE'&&player.active)interact();if(e.code==='Escape'&&player.active)showHint('اضغط داخل اللعبة للعودة')});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+function interact(){let best=-1,dist=2.5;pickups.forEach((p,i)=>{if(!p.visible)return;let d=p.position.distanceTo(player.pos);if(d<dist){dist=d;best=i}});if(best>=0){pickups[best].visible=false;player.items++;player.battery=Math.min(100,player.battery+28);document.getElementById('itemsN').textContent=player.items+' / 3';document.getElementById('objectiveText').textContent=player.items===3?'وصل إلى الكوخ وابحث عن المخرج.':'ابحث عن البطاريات المتبقية ('+(3-player.items)+').';showHint('حصلت على بطارية — تمت استعادة طاقة المصباح');if(player.items===3){monsterSpeed=1.65;showHint('سمعتَ صرخة بعيدة… شيء ما استيقظ!')}}else{let d=player.pos.distanceTo(cabin.position);if(d<5){showHint('الكوخ مهجور… الباب موصد. ابحث عن المخرج خلفه.')}else showHint('لا يوجد شيء قريب للتفاعل معه')}}
+function finish(title,txt){player.dead=true;player.active=false;document.exitPointerLock?.();document.getElementById('endTitle').textContent=title;document.getElementById('endText').textContent=txt;document.getElementById('end').style.display='flex'}
+function update(dt){if(!player.active||player.dead)return;elapsed+=dt;
+const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0)move.normalize();
+let sprint=keys.ShiftLeft&&player.stamina>1&&!keys.ControlLeft;let speed=sprint?7.2:keys.ControlLeft?1.55:3.5;if(sprint&&move.lengthSq())player.stamina=Math.max(0,player.stamina-24*dt);else player.stamina=Math.min(100,player.stamina+13*dt);
+let next=player.pos.clone().addScaledVector(move,speed*dt);let blocked=trees.some(t=>Math.hypot(next.x-t.x,next.z-t.z)<t.r+.45);if(!blocked)player.pos.copy(next);
+walkBob+=dt*(move.lengthSq()?sprint?13:8:2);camera.position.set(player.pos.x,keys.ControlLeft?1.05:1.68+Math.sin(walkBob)*.025*(move.lengthSq()?1:0),player.pos.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+if(flashlight.visible)player.battery=Math.max(0,player.battery-0.42*dt);if(player.battery<=0)flashlight.visible=false;
+if(elapsed>38)monsterActive=true;if(monsterActive){let target=player.pos.clone();target.y=0;let mp=monster.position.clone();mp.y=0;let dir=target.sub(mp);let d=dir.length();if(d>0.1){dir.normalize();monster.position.addScaledVector(dir,monsterSpeed*dt);monster.rotation.y=Math.atan2(dir.x,dir.z)}if(d<2.0)finish('لقد وجدك','كان الضوء آخر ما رآه… ثم انطفأ كل شيء.');}
+if(player.items===3&&player.pos.distanceTo(new THREE.Vector3(-18,0,-35))<4.5)finish('نجوت… مؤقتاً','خرجت من الكوخ، لكن الغابة لم تنتهِ منك بعد.');
+fireflies.forEach((f,i)=>{f.position.y+=Math.sin(elapsed*1.8+i)*dt*.16;f.position.x+=Math.sin(elapsed+i)*dt*.08});
+document.getElementById('batteryN').textContent=Math.round(player.battery)+'%';document.getElementById('batteryBar').style.width=player.battery+'%';document.getElementById('staminaN').textContent=Math.round(player.stamina)+'%';document.getElementById('staminaBar').style.width=player.stamina+'%';document.getElementById('staminaBar').className='fill'+(player.stamina<25?' red':'');document.getElementById('clock').textContent='02:'+String(Math.floor(elapsed/2)%60).padStart(2,'0')+' AM';
+}
+function animate(now){let dt=Math.min((now-last)/1000,.04);last=now;update(dt);pickups.forEach((p,i)=>{if(p.visible){p.rotation.y+=dt*.65;p.position.y=.55+Math.sin(now*.0015+i)*.12}});renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
