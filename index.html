@@ -172,40 +172,78 @@ for(let i=0;i<95;i++){const x=rand()*256,y=rand()*512;barkCtx.strokeStyle='rgba(
 const barkTex=new THREE.CanvasTexture(barkCanvas);barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(1.3,3.5);
 const barkMat=new THREE.MeshStandardMaterial({map:barkTex,color:0xc1ae96,roughness:.96});
 const needleMats=[0x101d17,0x15251d,0x1a2c21,0x233328].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.94}));
-const trunkGeo=new THREE.CylinderGeometry(.12,.39,1,9);
-const treeConeGeo=new THREE.ConeGeometry(1,2.5,9,2);
-const boughGeo=new THREE.CylinderGeometry(.025,.095,1,5);
-const TREE_COUNT=205,TIER_COUNT=6;
+const trunkGeo=new THREE.CylinderGeometry(.105,.38,1,12,4);
+const boughGeo=new THREE.CylinderGeometry(.012,.075,1,5,2);
+const needleClusterGeo=new THREE.IcosahedronGeometry(.56,0);
+const needleClusterMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.98,vertexColors:true});
+const foliageWind={value:0};
+needleClusterMat.onBeforeCompile=shader=>{
+ shader.uniforms.uForestWind=foliageWind;
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uForestWind;');
+ shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(uForestWind + instanceMatrix[3][0] * 0.075 + instanceMatrix[3][2] * 0.055) * 0.026;');
+};
+needleClusterMat.customProgramCacheKey=()=> 'last-light-foliage-wind-v1';
+const TREE_COUNT=205,TIER_COUNT=6,TIER_ARMS=6,CLUSTERS_PER_ARM=3;
 const trunks=new THREE.InstancedMesh(trunkGeo,barkMat,TREE_COUNT);
-const crowns=new THREE.InstancedMesh(treeConeGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),TREE_COUNT*TIER_COUNT);
-const boughs=new THREE.InstancedMesh(boughGeo,new THREE.MeshStandardMaterial({color:0x1a271c,roughness:1}),TREE_COUNT*TIER_COUNT*5);
-const dummy=new THREE.Object3D(), upVec=new THREE.Vector3(0,1,0), branchVec=new THREE.Vector3();
+const boughs=new THREE.InstancedMesh(boughGeo,barkMat,TREE_COUNT*TIER_COUNT*TIER_ARMS);
+const foliage=new THREE.InstancedMesh(needleClusterGeo,needleClusterMat,TREE_COUNT*TIER_COUNT*TIER_ARMS*CLUSTERS_PER_ARM+TREE_COUNT);
+foliage.name='Irregular_Pine_Needle_Clusters';
+const dummy=new THREE.Object3D(),upVec=new THREE.Vector3(0,1,0),branchVec=new THREE.Vector3();
 const trees=[];
-let crownIndex=0,boughIndex=0;
+let boughIndex=0,foliageIndex=0;
 for(let i=0;i<TREE_COUNT;i++){
- const a=rand()*Math.PI*2,r=13+rand()*128,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const angle=rand()*Math.PI*2,radiusFromCenter=13+rand()*128,x=Math.cos(angle)*radiusFromCenter,z=Math.sin(angle)*radiusFromCenter;
  if((Math.abs(x)<7&&z<4&&z>-38)||Math.hypot(x+18,z+35)<10){i--;continue}
  const h=8+rand()*9,scale=.78+rand()*.62,gy=groundHeight(x,z);
  dummy.position.set(x,gy+h*.49,z);dummy.scale.set(scale,h,scale);dummy.rotation.set(0,rand()*.18,0);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
  trees.push({x,z,r:1.12*scale});
  for(let tier=0;tier<TIER_COUNT;tier++){
-  const fraction=tier/(TIER_COUNT-1),radius=(2.5*(1-fraction)+.18)*scale*(.85+rand()*.3);
-  const cy=gy+h*(.30+tier*.112);
-  dummy.position.set(x,cy,z);dummy.scale.set(radius,1.05+rand()*.25,radius);dummy.rotation.set((rand()-.5)*.12,rand()*6.28,(rand()-.5)*.12);dummy.updateMatrix();crowns.setMatrixAt(crownIndex,dummy.matrix);
-  const col=new THREE.Color(needleMats[Math.floor(rand()*needleMats.length)].color);col.multiplyScalar(.82+rand()*.34);crowns.setColorAt(crownIndex,col);crownIndex++;
-  for(let arm=0;arm<5;arm++){
-   const angle=arm/5*Math.PI*2+rand()*.3,len=radius*(.78+rand()*.15);
-   branchVec.set(Math.cos(angle),-.24+rand()*.12,Math.sin(angle)).normalize();
-   dummy.position.set(x+branchVec.x*len*.48,cy-.18+branchVec.y*len*.48,z+branchVec.z*len*.48);
+  const fraction=tier/(TIER_COUNT-1);
+  const branchRadius=(2.55*(1-fraction)+.20)*scale*(.86+rand()*.26);
+  const cy=gy+h*(.23+tier*.119);
+  for(let arm=0;arm<TIER_ARMS;arm++){
+   const armAngle=arm/TIER_ARMS*Math.PI*2+rand()*.24+tier*.19;
+   const len=branchRadius*(.78+rand()*.22);
+   branchVec.set(Math.cos(armAngle),-.22+rand()*.13,Math.sin(armAngle)).normalize();
+   dummy.position.set(x+branchVec.x*len*.49,cy+branchVec.y*len*.49,z+branchVec.z*len*.49);
    dummy.quaternion.setFromUnitVectors(upVec,branchVec);
-   dummy.scale.set(1,len,1);dummy.updateMatrix();boughs.setMatrixAt(boughIndex,dummy.matrix);boughIndex++;
+   const thickness=(.95-fraction*.65)*scale;
+   dummy.scale.set(thickness,len,thickness);
+   dummy.updateMatrix();boughs.setMatrixAt(boughIndex,dummy.matrix);boughIndex++;
+   for(let cluster=0;cluster<CLUSTERS_PER_ARM;cluster++){
+    const t=[.40,.72,.97][cluster];
+    const spread=(.32+rand()*.20)*(1-fraction*.48)*scale;
+    const along=len*t;
+    dummy.position.set(
+     x+branchVec.x*along,
+     cy+branchVec.y*along+.08,
+     z+branchVec.z*along
+    );
+    dummy.scale.set(spread,spread*(.72+rand()*.30),spread*(.86+rand()*.28));
+    dummy.rotation.set((rand()-.5)*.9,rand()*Math.PI*2,(rand()-.5)*.9);
+    dummy.updateMatrix();foliage.setMatrixAt(foliageIndex,dummy.matrix);
+    const baseColor=needleMats[Math.floor(rand()*needleMats.length)].color;
+    const shade=.76+rand()*.42;
+    foliage.setColorAt(foliageIndex,new THREE.Color(baseColor).multiplyScalar(shade));
+    foliageIndex++;
+   }
   }
  }
+ // A narrow crown at the very top keeps each pine silhouette tapered without a solid cone.
+ dummy.position.set(x,gy+h*.91,z);
+ const tipScale=.20*scale;
+ dummy.scale.set(tipScale,tipScale*1.9,tipScale);
+ dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.updateMatrix();
+ foliage.setMatrixAt(foliageIndex,dummy.matrix);
+ foliage.setColorAt(foliageIndex,new THREE.Color(needleMats[Math.floor(rand()*needleMats.length)].color).multiplyScalar(.9));
+ foliageIndex++;
 }
-trunks.count=TREE_COUNT;crowns.count=crownIndex;boughs.count=boughIndex;
-trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;boughs.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;
-trunks.castShadow=true;crowns.castShadow=true;boughs.castShadow=true;
-scene.add(trunks,crowns,boughs);
+trunks.count=TREE_COUNT;boughs.count=boughIndex;foliage.count=foliageIndex;
+trunks.instanceMatrix.needsUpdate=true;boughs.instanceMatrix.needsUpdate=true;foliage.instanceMatrix.needsUpdate=true;
+if(foliage.instanceColor)foliage.instanceColor.needsUpdate=true;
+trunks.castShadow=true;boughs.castShadow=true;foliage.castShadow=true;
+trunks.receiveShadow=true;boughs.receiveShadow=true;foliage.receiveShadow=true;
+scene.add(trunks,boughs,foliage);
 
 // Ferns, moss clumps and grass use instancing so the forest stays practical on phones.
 const grassGeo=new THREE.ConeGeometry(.065,.58,3);
@@ -313,6 +351,40 @@ function loadForestAsset(assetId,kind,count,onSuccess){
 loadForestAsset('rock_07','rock',assetLowPower?34:68,()=>{rocks.visible=false;pathStones.visible=false});
 loadForestAsset('tree_stump_02','stump',assetLowPower?4:9);
 loadForestAsset('dead_tree_trunk','log',assetLowPower?2:4);
+
+// Photogrammetry-based fir saplings (Poly Haven CC0, 1K).
+// The source contains three natural variations; clone the complete scene so all twigs and materials survive.
+function loadFirSaplings(){
+ const loader=makePolyHavenLoader('fir_sapling');
+ const url='https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf';
+ loader.load(url,gltf=>{
+  const source=gltf.scene;
+  source.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(source);
+  const size=bounds.getSize(new THREE.Vector3());
+  const targetHeight=assetLowPower?4.3:5.2;
+  const scale=targetHeight/Math.max(.01,size.y);
+  const centerX=(bounds.min.x+bounds.max.x)*.5,centerZ=(bounds.min.z+bounds.max.z)*.5;
+  const placements=assetLowPower
+   ? [[7,-8],[ -8,-20]]
+   : [[7,-8],[-8,-20],[-29,-19],[3,-32]];
+  placements.forEach((point,index)=>{
+   const group=new THREE.Group();
+   const model=source.clone(true);
+   model.position.set(-centerX,-bounds.min.y,-centerZ);
+   model.traverse(node=>{
+    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true}
+   });
+   group.add(model);
+   group.scale.setScalar(scale*(.88+(index%3)*.09));
+   group.rotation.y=rand()*Math.PI*2;
+   group.position.set(point[0],groundHeight(point[0],point[1]),point[1]);
+   scene.add(group);
+   trees.push({x:point[0],z:point[1],r:Math.max(size.x,size.z)*scale*.18});
+  });
+ },undefined,error=>console.warn('Optional CC0 fir saplings failed to load; detailed procedural pines remain:',error));
+}
+loadFirSaplings();
 // Shallow glossy puddles catch the moonlight along the path.
 const puddleMat=new THREE.MeshPhysicalMaterial({color:0x182321,roughness:.16,metalness:.12,clearcoat:.95,clearcoatRoughness:.08,transparent:true,opacity:.82});
 for(let i=0;i<18;i++){const t=.08+rand()*.88,x=-18*t+(rand()-.5)*2.6,z=5-40*t+(rand()-.5)*2.8,p=new THREE.Mesh(new THREE.CircleGeometry(1,20),puddleMat);p.rotation.x=-Math.PI/2;p.rotation.z=rand()*Math.PI;p.position.set(x,groundHeight(x,z)+.015,z);p.scale.set(.4+rand()*.9,.3+rand()*.8,1);scene.add(p)}
@@ -599,6 +671,7 @@ if(flashlight.visible)player.battery=Math.max(0,player.battery-0.42*dt);if(playe
 updateMonster(dt,move,sprint);
 fireflies.forEach((f,i)=>{f.position.y+=Math.sin(elapsed*1.8+i)*dt*.16;f.position.x+=Math.sin(elapsed+i)*dt*.08});
 mistSprites.forEach((m,i)=>{m.position.x+=Math.sin(elapsed*.18+i)*dt*.24;m.position.z+=Math.cos(elapsed*.13+i)*dt*.18});
+foliageWind.value=elapsed*.72;
 const rainAttr=rainGeo.attributes.position;
 for(let i=0;i<rainCount;i++){const yIndex=i*3+1;rainPositions[yIndex]-=18*dt;if(rainPositions[yIndex]<player.pos.y-4){rainPositions[yIndex]=player.pos.y+17+rand()*8;rainPositions[i*3]=(rand()-.5)*45;rainPositions[i*3+2]=(rand()-.5)*45;}}
 rainAttr.needsUpdate=true;rain.position.x=player.pos.x;rain.position.z=player.pos.z;
